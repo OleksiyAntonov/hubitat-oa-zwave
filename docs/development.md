@@ -51,10 +51,11 @@ In VS Code, install Code Spell Checker and its German extension.
 1. Keep `main` as the default branch. Under **Settings → Rules → Rulesets**,
    create an active `protect_main` ruleset targeting only `refs/heads/main`.
    Require a pull request with resolved conversations, Copilot code review on
-   push, CodeQL code scanning (high or higher security alerts, errors), the
-   status checks below with **Require branches to be up to date**, restrict
-   deletion, block force pushes and leave the bypass list empty. For solo
-   development, require zero approvals and no Code Owner review.
+   push, CodeQL code scanning (high or higher security alerts, errors), code
+   quality (errors), the status checks below with **Require branches to be up
+   to date**, restrict deletion, block force pushes and leave the bypass list
+   empty. For solo development, require zero approvals and no Code Owner
+   review.
 2. Create an active `protect_dev` ruleset targeting only `refs/heads/dev` that
    restricts deletion, with no bypass actors. Automatic head-branch deletion
    would otherwise remove `dev` after a `dev` → `main` merge.
@@ -74,6 +75,8 @@ In VS Code, install Code Spell Checker and its German extension.
    `hubitat-driver`, `hpm` and `z-wave`.
 9. Dependabot version-update pull requests target `dev`; promote them to
    `main` through the normal `dev` → `main` pull request.
+10. Under **Settings → Code security**, enable Dependabot alerts and
+    Dependabot security updates.
 
 ## Work on dev
 
