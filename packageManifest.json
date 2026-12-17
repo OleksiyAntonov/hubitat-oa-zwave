@@ -1,0 +1,27 @@
+{
+  "packageName": "oa Z-Wave drivers",
+  "author": "Oleksiy Antonov",
+  "version": "0.0.0",
+  "minimumHEVersion": "2.5.3",
+  "dateReleased": "2026-12-17",
+  "releaseNotes": "See https://github.com/OleksiyAntonov/hubitat-oa-zwave/blob/main/CHANGELOG.md",
+  "gitHubUrl": "https://github.com/OleksiyAntonov/hubitat-oa-zwave",
+  "documentationLink": "https://oleksiyantonov.github.io/hubitat-oa-zwave/",
+  "licenseFile": "https://raw.githubusercontent.com/OleksiyAntonov/hubitat-oa-zwave/main/LICENSE",
+  "bundles": [
+    {
+      "id": "3f38392d-7bc9-42ed-844c-e626c900a0de",
+      "name": "oa-zwave",
+      "namespace": "oa",
+      "location": "https://github.com/OleksiyAntonov/hubitat-oa-zwave/releases/download/v0.0.0/oa-zwave.zip",
+      "required": true
+    },
+    {
+      "id": "eb1b5067-d127-4caf-8ea6-2a163aa13c60",
+      "name": "oa-zwave-diagnostics",
+      "namespace": "oa",
+      "location": "https://github.com/OleksiyAntonov/hubitat-oa-zwave/releases/download/v0.0.0/oa-zwave-diagnostics.zip",
+      "required": false
+    }
+  ]
+}

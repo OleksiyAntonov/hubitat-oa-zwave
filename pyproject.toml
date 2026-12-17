@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2026 Oleksiy Antonov
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "hubitat-oa-zwave"
+version = "0.0.0"
+description = "Development environment of the oa Z-Wave Hubitat drivers, libraries and app"
+license = "Apache-2.0"
+authors = [{ name = "Oleksiy Antonov" }]
+requires-python = ">=3.14.2"
+# The package release version lives in packageManifest.json.
+dependencies = []
+
+[dependency-groups]
+test = [
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+]
+lint = [
+  "mypy==2.4.1",
+  "reuse==6.3.0",
+  "ruff==0.17.7",
+]
+docs = [
+  "furo==2025.12.19",
+  "myst-parser==5.2.0",
+  "sphinx==9.2.0",
+  "sphinx-autobuild==2025.8.25",
+  "sphinxcontrib-mermaid==2.1.1",
+]
+dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group = "docs" }]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+src = ["."]
+extend-exclude = ["docs/_build"]
+
+[tool.ruff.lint]
+select = [
+  "A", "B", "BLE", "C4", "D", "DTZ", "E", "F", "FURB", "G", "I",
+  "LOG", "N", "PERF", "PIE", "PL", "PT", "PTH", "RET", "RSE", "RUF", "S",
+  "SIM", "SLF", "T20", "TC", "TRY", "UP", "W",
+]
+ignore = [
+  "D203", # one-blank-line-before-class conflicts with D211
+  "D213", # multi-line-summary-second-line conflicts with D212
+  "TRY003", # descriptive exception messages are intended
+  "T201", # command-line scripts print their results
+  "TC001", "TC002", "TC003", # Sphinx and dataclasses resolve runtime type hints
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "S101", "PLR2004", "SLF001"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-sort-within-sections = true
+known-first-party = ["scripts", "docs"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+explicit_package_bases = true
+files = ["scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["scripts"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90

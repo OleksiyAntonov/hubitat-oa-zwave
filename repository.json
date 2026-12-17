@@ -1,0 +1,17 @@
+{
+  "author": "Oleksiy Antonov",
+  "gitHubUrl": "https://github.com/OleksiyAntonov",
+  "packages": [
+    {
+      "id": "3fa52840-63ea-44ad-a656-15bf8c53c0c5",
+      "name": "oa Z-Wave drivers",
+      "category": "Integrations",
+      "location": "https://oleksiyantonov.github.io/hubitat-oa-zwave/packageManifest.json",
+      "description": "Z-Wave drivers, shared libraries and a read-only refresh scheduler app.",
+      "tags": [
+        "Z-Wave",
+        "Tools & Utilities"
+      ]
+    }
+  ]
+}

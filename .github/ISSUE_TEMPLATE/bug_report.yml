@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Oleksiy Antonov
+# SPDX-License-Identifier: Apache-2.0
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Driver or app
+      placeholder: oa@fibaro-smart-plug
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Hubitat platform version
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options:
+        - Hubitat Package Manager
+        - Bundle import
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: >-
+        Debug log of the device. Remove device names, node and device IDs,
+        addresses, DSKs and network keys.
+      render: text

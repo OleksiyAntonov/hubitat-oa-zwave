@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 Oleksiy Antonov
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Keep uv run from changing dependencies installed by make ci-deps.
+env:
+  UV_NO_SYNC: "1"
+  GROOVY_VERSION: "6.0.1"
+  GROOVY_SHA256: aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+      - run: make ci-deps
+      - run: uv run ruff check --output-format=github .
+      - run: uv run ruff format --check .
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+      - run: make markdownlint
+      - run: make spell
+      - run: uv run mypy
+      - run: uv run reuse lint
+      - run: uv run python scripts/traceability.py --check
+      - run: uv run python scripts/versioning.py check
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+      - run: make ci-deps
+      - run: uv run pytest --cov --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage
+          path: coverage.xml
+
+  # Driver, library and app tests run on plain Groovy with hub stubs (NFR-MNT-003).
+  groovy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Groovy
+        run: |
+          zip="apache-groovy-binary-${GROOVY_VERSION}.zip"
+          curl -fsSLo "$RUNNER_TEMP/$zip" \
+            "https://archive.apache.org/dist/groovy/${GROOVY_VERSION}/distribution/$zip"
+          echo "${GROOVY_SHA256}  $RUNNER_TEMP/$zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/groovy-${GROOVY_VERSION}/bin" >> "$GITHUB_PATH"
+      - run: groovy --version
+      - run: make test-groovy
+
+  bundle:
+    needs: [lint, test, groovy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+      - run: make ci-deps
+      - run: make bundle
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: bundles
+          path: dist/

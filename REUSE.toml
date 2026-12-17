@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Oleksiy Antonov
+# SPDX-License-Identifier: Apache-2.0
+version = 1
+
+# Hubitat code is uploaded to the hub unchanged and JSON has no comments.
+[[annotations]]
+path = [
+  "**/*.groovy",
+  "**/*.json",
+  "uv.lock",
+  "NOTICE",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Oleksiy Antonov"
+SPDX-License-Identifier = "Apache-2.0"

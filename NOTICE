@@ -1,0 +1,13 @@
+oa Z-Wave drivers for Hubitat
+Copyright 2026 Oleksiy Antonov
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is independent. It is not made by, endorsed by or connected to
+Hubitat, Inc. or to any of the device manufacturers. "Hubitat" and
+"Hubitat Elevation" are trademarks of Hubitat, Inc.; "Z-Wave" is a trademark
+of the Z-Wave Alliance; product names are trademarks of their respective
+owners and are used only to identify compatible devices.
+
+Device behaviour was implemented from manufacturer manuals and published
+Z-Wave documentation; no source code from other driver projects is included.
