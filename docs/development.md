@@ -50,8 +50,9 @@ In VS Code, install Code Spell Checker and its German extension.
 
 1. Keep `main` as the default branch. Under **Settings → Rules → Rulesets**,
    create an active `protect_main` ruleset targeting only `refs/heads/main`.
-   Require a pull request with resolved conversations, Copilot code review on
-   push, CodeQL code scanning (high or higher security alerts, errors), code
+   Require a pull request with resolved conversations (no automatic Copilot
+   review; request it manually when needed), CodeQL code scanning (high or
+   higher security alerts, errors), code
    quality (errors), the status checks below with **Require branches to be up
    to date**, restrict deletion, block force pushes and leave the bypass list
    empty. For solo development, require zero approvals and no Code Owner

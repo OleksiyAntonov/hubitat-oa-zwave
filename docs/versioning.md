@@ -79,7 +79,11 @@ the GitHub Pages setup.
 3. In **Actions → Release → Run workflow**, select **Tags → vX.Y.Z** and start
    it. Pushing a tag does not publish anything. The workflow requires the
    latest `vX.Y.Z` tag, on `main`, matching the manifest version. It checks
-   verification, builds both bundles and the site from that commit, attaches
+   verification and builds both bundles and the site from that commit.
+   Publishing then waits for maintainer approval in the `release` environment
+   (*Review deployments → Approve and deploy*); it has the maintainer as
+   required reviewer, allows only tags `v*`, and does not let administrators
+   bypass it. After approval it attaches
    `oa-zwave.zip` and `oa-zwave-diagnostics.zip` to the GitHub release, then
    deploys the site with `packageManifest.json` and `repository.json` to
    GitHub Pages.
