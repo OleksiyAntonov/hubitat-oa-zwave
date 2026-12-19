@@ -147,7 +147,7 @@ def makeReport = { type, fields ->
     assert calls.size() == 6
 
     if (generation == 6) {
-        driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[1]},"response":{"scale":{"key":0},"value":15.3}}]}')
+        driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[1]},"response":{"scale":{"key":0},"value":15.3}}]}')
         assert events.last() == [name: 'temperature', value: 15.3, unit: 'C']
         assert diagnosticEvents.findAll { it.name == 'refreshStatus' }.last().value.contains('received temperature')
     }
@@ -178,7 +178,7 @@ def makeReport = { type, fields ->
     driver.zwaveEvent(makeReport('notificationv3.NotificationReport', [notificationType: 7, event: 0, eventParameter: [(short) 3]]))
     assert events.takeRight(2) == [[name: 'motion', value: 'inactive'], [name: 'tamper', value: 'clear']]
 
-    // Frame observed from UG-Hobbyraum-S (node 114) at 2026-11-29 21:37:25; shape per Hubitat Z-Wave JS.
+    // Observed Hubitat Z-Wave JS frame shape.
     int invalid = binding.state.diagnosticCounters?.invalid ?: 0
     int unsupportedBefore = binding.state.diagnosticCounters?.unsupported ?: 0
     def moved = '{"cmd":5,"cc":113,"ep":0,"values":[{"notificationEvent":{"event":9,"eventLabel":"Tampering, product moved","label":"Home Security","type":7}}]}'
@@ -280,12 +280,12 @@ def makeReport = { type, fields ->
     driver.parse(moved)
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"endpoint":0,"property":"Home Security","propertyKey":"Motion sensor status","newValue":0}]}')
     assert events.takeRight(2) == [[name: 'motion', value: 'inactive'], [name: 'tamper', value: 'clear']] && !jobs.containsKey('motionTamperClear')
-    driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[12]},"response":true}]}')
+    driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[12]},"response":true}]}')
     assert events.last() == [name: 'motion', value: 'active']
-    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[5]},"response":{"scale":{"key":0},"value":42}}]}')
+    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[5]},"response":{"scale":{"key":0},"value":42}}]}')
     assert events.last() == [name: 'humidity', value: 42, unit: '%']
     before = events.size()
-    driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[10]},"response":true}]}')
+    driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[10]},"response":true}]}')
     driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"metadata":{"ccSpecific":"invalid"},"newValue":true}]}')
     [1.5, 4294967297L].each { invalidType ->
         driver.parse(groovy.json.JsonOutput.toJson([cc: 49, cmd: 5, ep: 0, values: [
@@ -296,13 +296,13 @@ def makeReport = { type, fields ->
     before = events.size()
     driver.parse('{"cc":48,"cmd":3,"ep":1,"values":[{"commandClass":48,"endpoint":1,"property":"Motion","newValue":true}]}')
     assert events.size() == before
-    // Shapes observed from UG-Hobbyraum-S (node 21) on 2026-11-27.
+    // Observed legacy alarm and Get response shapes.
     int unsupported = binding.state.diagnosticCounters?.unsupported ?: 0
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"endpoint":0,"property":"alarmType","newValue":0}]}')
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"endpoint":0,"property":"alarmLevel","newValue":0}]}')
     def legacy = new groovy.json.JsonSlurper().parseText(diagnosticEvents.findAll { it.name == 'legacyAlarmObservations' }.last().value)
     assert legacy['0'].alarmType.value == 0 && legacy['0'].alarmLevel.value == 0
-    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[1,0]},"response":15.3}]}')
+    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[1,0]},"response":15.3}]}')
     assert events.size() == before
     assert (binding.state.diagnosticCounters?.unsupported ?: 0) == unsupported
     driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Any","metadata":{"ccSpecific":{"sensorType":255}},"newValue":true}]}')
@@ -317,7 +317,7 @@ def makeReport = { type, fields ->
     assert debugLogs.isEmpty()
     binding.state.diagnosticDebugUntil = 1795200000000L + 1
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"endpoint":0,"property":"other","newValue":7}]}')
-    driver.parse('{"cc":48,"cmd":2,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[]},"response":null}]}')
+    driver.parse('{"cc":48,"cmd":2,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[]},"response":null}]}')
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"endpoint":0,"property":"private/secret","newValue":{"text":"x/y"}}]}')
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"property":"Home Security","propertyKey":"private/secret","value":"x/y"}]}')
     assert debugLogs == [
@@ -329,18 +329,18 @@ def makeReport = { type, fields ->
     debugLogs.clear()
     assert events.size() == before
 
-    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[1,0]},"response":15.3}]}')
+    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[1,0]},"response":15.3}]}')
     driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"commandClass":49,"endpoint":0,"metadata":{"ccSpecific":{"sensorType":1,"scale":0}},"newValue":15.3}]}')
     assert debugLogs.isEmpty()
     before = events.size()
     binding.state.diagnosticDebugUntil = 1795200000000L + 1
-    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[1,0]},"response":15.3}]}')
+    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[1,0]},"response":15.3}]}')
     assert events.size() == before
     driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"commandClass":49,"endpoint":0,"metadata":{"ccSpecific":{"sensorType":1,"scale":0}},"newValue":15.3}]}')
     assert debugLogs.find { it == 'Temperature Get response: value=15.3, requested scale=0; reported scale unavailable.' }
     assert debugLogs.find { it == 'Temperature measurement: value=15.3, reported scale=0 (0=C, 1=F).' }
     assert events.last() == [name: 'temperature', value: 15.3, unit: 'C']
-    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":21,"args":[1]},"response":{"scale":{"key":1},"value":59.54}}]}')
+    driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[1]},"response":{"scale":{"key":1},"value":59.54}}]}')
     assert debugLogs.find { it == 'Temperature Get with reported scale: value=59.54, scale=1 (0=C, 1=F).' }
     assert events.last() == [name: 'temperature', value: 59.54, unit: 'F']
     binding.state.remove('diagnosticDebugUntil')
@@ -516,9 +516,9 @@ def makeReport = { type, fields ->
         }
         calls.clear()
         assert driver."Diag Parameter: Set"(3,2,3600)
-        driver.parse('{"cc":112,"cmd":6,"ep":0,"values":[{"request":{"methodName":"get","nodeId":114,"args":[2]},"response":3599}]}')
+        driver.parse('{"cc":112,"cmd":6,"ep":0,"values":[{"request":{"methodName":"get","nodeId":210,"args":[2]},"response":3599}]}')
         assert calls[1].args == [parameterNumber:3,size:2,scaledConfigurationValue:3600]
-        driver.parse('{"cc":112,"cmd":6,"ep":0,"values":[{"request":{"methodName":"get","nodeId":114,"args":[3]},"response":3600}]}')
+        driver.parse('{"cc":112,"cmd":6,"ep":0,"values":[{"request":{"methodName":"get","nodeId":210,"args":[3]},"response":3600}]}')
         assert writeStatus().contains('confirmed')
         hubCommands.clear()
         calls.clear()
@@ -623,7 +623,7 @@ def makeReport = { type, fields ->
     recoveryClock += 600000
     driver.motionRecoveryCheck()
     assert hubCommands.size() == 2
-    driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":114,"args":[12]},"response":false}]}')
+    driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":210,"args":[12]},"response":false}]}')
     assert currentValues.motion == 'inactive'
     assert currentValues.motionRecoveryStatus.contains('Observed: motion inactive during recovery')
     assert !binding.state.motionRecoveryPending && !binding.state.motionRecoveryDue

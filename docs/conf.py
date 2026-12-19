@@ -39,5 +39,9 @@ html_show_sourcelink = False
 html_copy_source = False
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
-# Hubitat Package Manager reads both manifests from the published site.
-html_extra_path = ["../packageManifest.json", "../repository.json"]
+# Only release builds should offer installation manifests on the published site.
+if tags.has("dev_preview"):  # noqa: F821  # Sphinx injects tags when loading this file.
+    html_title = f"{project} — development preview"
+    html_extra_path = []
+else:
+    html_extra_path = ["../packageManifest.json", "../repository.json"]

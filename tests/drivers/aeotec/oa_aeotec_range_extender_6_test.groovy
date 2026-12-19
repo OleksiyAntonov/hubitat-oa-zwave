@@ -1,5 +1,5 @@
 def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_device_fixture.groovy'))
-// Hubitat device 227 reports decimal identifiers 134/4/117.
+// Hubitat reports decimal identifiers 134/4/117 for this model.
 def ids = [manufacturer: 134, deviceType: 4, deviceId: 117]
 def h = fixture('aeotec/oa_aeotec_range_extender_6.groovy', [], ids)
 def d = h.driver

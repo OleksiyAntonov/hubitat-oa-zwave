@@ -5,6 +5,13 @@ SPDX-License-Identifier: Apache-2.0
 
 # oa Z-Wave drivers for Hubitat
 
+````{only} dev_preview
+```{note}
+This site tracks the development branch. It is not a release and does not
+serve Hubitat Package Manager manifests.
+```
+````
+
 Local Hubitat Elevation drivers, shared libraries and one app for selected
 Z-Wave devices (Aeotec, ABUS, devolo, Fibaro, MCOHome, Qubino, Shelly Wave,
 Steinel). The drivers report what the device actually sent, keep unknown
@@ -35,6 +42,8 @@ drivers
 :maxdepth: 2
 
 requirements/index
+diagnostics-review
+parameter-ui
 design
 development
 versioning

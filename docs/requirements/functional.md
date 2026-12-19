@@ -38,6 +38,7 @@ requirements per driver.
 | FR-DRV-004 | Drivers shall publish reported raw parameter values as `parameter<N>` attributes and `parameterValues`, without inferring meanings, signedness, defaults or sizes. | Read-backs are observations, not interpretations. | Medium | T | Verified | STK-001 |
 | FR-DRV-005 | Drivers that support the scheduler shall implement `schedulerPollTracked(leaseSeconds, pollId)` and report the lifecycle of that poll in `refreshStatus` events carrying `data.schedulerPollId`, delivered with `isStateChange: true`. | Correlation of scheduler leases with driver work. | High | T | Verified | STK-004 |
 | FR-DRV-006 | The diagnostics bundle shall provide `oa@zwave-diagnostic` and `Z-Wave Log Capture` in namespace `local.diagnostics`; the log capture shall connect only to the hub's local `ws://127.0.0.1:8080/zwaveLogsocket`. | Investigation of devices without a product driver; existing code records keep their namespace. | Medium | T | Verified | STK-003 |
+| FR-DRV-007 | The Aeotec ZWA021 driver shall create one standalone `Generic Component Switch` child on install/update; On requests `full power`, Off requests `heat`, and the child's switch state changes only after a supported Thermostat Mode report confirms the mode. Child commands shall validate the child and thermostat identity and use the driver's guarded Set/Get path. | Expose Full Power to automation platforms that cannot represent this device-specific thermostat mode. | Medium | T, D | Implemented | STK-001 |
 
 ## App
 
@@ -69,6 +70,7 @@ requirements per driver.
 | FR-DRV-004 | `oa.zwaveDiagnostics` parameter attributes | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-DRV-005 | `schedulerPollTracked` in the scheduler-capable drivers | `tests/drivers/mcohome/oa_mcohome_co2_observer_test.groovy`, `tests/drivers/devolo/oa_devolo_smart_switch_test.groovy`, `tests/drivers/qubino/oa_qubino_relay_test.groovy`, `tests/drivers/steinel/oa_steinel_l810_test.groovy` |
 | FR-DRV-006 | `drivers/_diag/` | `tests/drivers/_diag/oa_zwave_diag_test.groovy`, `tests/drivers/_diag/zwave_log_capture_test.groovy` |
+| FR-DRV-007 | `drivers/aeotec/oa_aeotec_radiator_thermostat.groovy` Full Power child switch | `tests/drivers/aeotec/oa_aeotec_radiator_thermostat_test.groovy`; real hub child creation and mode confirmation through Maker API pending |
 | FR-APP-001 | `apps/oa_query_scheduler.groovy` | `tests/apps/oa_query_scheduler_test.groovy` |
 | FR-APP-002 | `apps/oa_query_scheduler.groovy` watchdog and gap | `tests/apps/oa_query_scheduler_test.groovy` |
 | FR-PKG-001 | `scripts/build_bundle.py`, `make bundle` | `tests/scripts/test_build_bundle.py::test_repository_bundles` |

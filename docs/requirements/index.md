@@ -34,6 +34,8 @@ and shows stakeholder coverage and the status of every requirement.
 | [Constraints and assumptions](constraints.md) | Platform and device facts the requirements rely on. | — |
 | [Writing requirements](writing.md) | Quality checklist and EARS sentence templates for new and changed requirements. | — |
 | [Traceability matrix](traceability.md) | Generated STK → requirement → design → verification matrix with coverage summary. | — |
+| [Driver and library traceability](component-traceability.md) | Separate matrices by component with scoped verification and open evidence gaps. | — |
+| [Component evidence](component-evidence.md) | Editable case-level source for the component matrices. | — |
 
 ```{toctree}
 :hidden:
@@ -47,6 +49,8 @@ legal
 constraints
 writing
 traceability
+component-traceability
+component-evidence
 ```
 
 ## Scope
@@ -84,6 +88,18 @@ Medium replaces Should, and Low replaces Could.
 Rationale columns use a 100px minimum width and otherwise auto-size.
 Stakeholder and requirement tables omit the redundant Owner column.
 
-A requirement is Verified when its verification passed for the current
-sources: tests in CI, or a recorded inspection or demonstration. A release
-requires every requirement to be Verified (NFR-MNT-002).
+Set a case or requirement to `Verified` as soon as current evidence meets its
+acceptance criteria. Reuse passing tests, direct observation, inspection and
+decoded logs from routine work; no dedicated session is needed. Update the
+status, its trace or component evidence and both generated matrices in the
+same change. Record the actual scope, method, result and remaining gaps
+without publishing private logs or household identifiers.
+
+Verify narrower cases first when the evidence covers only part of a
+requirement. For example, a simulated ZWA021 mode report verifies switch
+state handling in the driver, not Maker API export. A read-back verifies a
+reported setting, not periodic behavior; encrypted traffic without decoded
+commands cannot verify a report's contents. Reopen verification when the
+behavior, relevant firmware scope or evidence changes. The release gate
+still requires every system-level requirement to be `Verified` (NFR-MNT-002);
+the component tables do not change that gate or certify unlisted cases.

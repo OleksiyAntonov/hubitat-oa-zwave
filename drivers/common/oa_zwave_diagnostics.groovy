@@ -664,28 +664,18 @@ private void diagnosticCount(String name) {
     diagnosticServiceEvent('diagnosticCounters', groovy.json.JsonOutput.toJson(counters))
 }
 
-// Optional driver hook diagnosticServiceEventIntervalSeconds() (0..3600) limits service attributes
-// to one event per attribute per interval; state always keeps the exact latest values.
-private long diagnosticServiceIntervalMs() {
-    def seconds
-    try {
-        seconds = diagnosticServiceEventIntervalSeconds()
-    } catch (MissingMethodException error) {
-        if (error.method != 'diagnosticServiceEventIntervalSeconds') throw error
-        return 0L
-    }
-    return diagnosticInteger(seconds, 0, 3600) ? seconds.longValue() * 1000L : 0L
-}
+// Every driver publishes each service attribute at most once per minute to limit hub load.
+// No catch-up job is scheduled: state always keeps the exact latest values and the next frame
+// after the interval publishes them.
+private long diagnosticServiceIntervalMs() { 60000L }
 
-private void diagnosticServiceEvent(String name, value) {
-    long interval = diagnosticServiceIntervalMs()
-    if (interval > 0) {
-        def published = state.diagnosticServicePublishedAt instanceof Map ? state.diagnosticServicePublishedAt : [:]
-        def last = published[name]
-        if (last instanceof Number && now() - last < interval) return
-        published[name] = now()
-        state.diagnosticServicePublishedAt = published
-    }
+// Explicit user actions pass force = true so their result is never hidden by the interval.
+private void diagnosticServiceEvent(String name, value, boolean force = false) {
+    def published = state.diagnosticServicePublishedAt instanceof Map ? state.diagnosticServicePublishedAt : [:]
+    def last = published[name]
+    if (!force && last instanceof Number && now() - last < diagnosticServiceIntervalMs()) return
+    published[name] = now()
+    state.diagnosticServicePublishedAt = published
     sendEvent(name: name, value: value)
 }
 
@@ -693,7 +683,7 @@ def "Diag Counters: Reset Unsupported"() {
     def counters = state.diagnosticCounters ?: [:]
     counters.unsupported = 0
     state.diagnosticCounters = counters
-    sendEvent(name: 'diagnosticCounters', value: groovy.json.JsonOutput.toJson(counters))
+    diagnosticServiceEvent('diagnosticCounters', groovy.json.JsonOutput.toJson(counters), true)
     log.info 'Unsupported diagnostic counter reset to zero; other diagnostics retained.'
 }
 

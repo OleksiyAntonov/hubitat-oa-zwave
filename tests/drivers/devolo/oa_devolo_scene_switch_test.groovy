@@ -9,7 +9,7 @@ def classes = [
     '''package hubitat.zwave.commands.wakeupv2
        class WakeUpNotification extends hubitat.zwave.Command {}'''
 ]
-// Hubitat device 282 reports decimal identifiers 373/256/257.
+// Hubitat reports decimal identifiers 373/256/257 for this model.
 def ids = [manufacturer: 373, deviceType: 256, deviceId: 257]
 // The raw-only path is exercised with an empty map; the shipped map is tested below.
 def h = fixture('devolo/oa_devolo_scene_switch.groovy', classes, ids) {

@@ -246,7 +246,7 @@ library and dependent drivers; motion drivers also need `oa.aeotecMotionCommon`,
 and Shelly drivers retain `oa.shellyPowerCommon`. No installation, preference
 save or logging command may query/configure a device.
 Sensor, lamp and Qubino drivers additionally include `oa.zwaveSensorCommon` from
-`user/common/oa_zwave_sensor_common.groovy`. Install it after the diagnostic
+`drivers/common/oa_zwave_sensor_common.groovy`. Install it after the diagnostic
 and version libraries, before `oa.aeotecMotionCommon` and sensor shells.
 It owns exact identity checks, manual Refresh/Read All, parameter snapshots,
 native S0/Supervision, and validated Z-Wave JS envelopes. Root endpoint 0 is
@@ -264,7 +264,7 @@ without documented readable parameters must show the Read All button and
 explicitly refuse the request; never issue an empty successful read or scan IDs.
 
 Door/window drivers additionally include `oa.zwaveContactCommon` from
-`user/common/oa_zwave_contact_common.groovy`, installed after the sensor
+`drivers/common/oa_zwave_contact_common.groovy`, installed after the sensor
 library.
 The `oa@fibaro-door-window` shell accepts only the observed
 `010F/0701/1001` FGK-10x ZW5 identity, not either conflicting archived-source
@@ -394,7 +394,7 @@ Run `test/aeotec/oa_aeotec_door_window_6_test.groovy` and the existing Aeotec
 7/Pro, Fibaro contact and shared diagnostic regressions after related changes.
 
 Button controllers include `oa.zwaveButtonCommon` from
-`user/common/oa_zwave_button_common.groovy`, installed after the sensor library.
+`drivers/common/oa_zwave_button_common.groovy`, installed after the sensor library.
 `oa@aeotec-wallmote-quad` accepts only WallMote Quad ZW130-C `0086/0002/0082`
 (ZC10-17035521). Central Scene scenes 1-4 map to buttons 1-4: key 0 pushed,
 2 held (repeats suppressed until release) and 1 released. Every report with
@@ -420,7 +420,7 @@ documented parameters 1-4 and 39; manual Set allows 1-3 (0-1), 4 (1 or 3) and
 `groovy tests/drivers/aeotec/oa_aeotec_wallmote_quad_test.groovy`
 after sensor/button library changes.
 
-`oa@aeotec-range-extender-6` (`user/aeotec/oa_aeotec_range_extender_6.groovy`)
+`oa@aeotec-range-extender-6` (`drivers/aeotec/oa_aeotec_range_extender_6.groovy`)
 includes only the diagnostics, version and sensor libraries and accepts only
 Range Extender 6 ZW117-C15 `0086/0004/0075` (ZC10-16095248 and the
 manufacturer manual, page 3). `powerSource` is the product-fixed value `mains`,
@@ -435,11 +435,11 @@ and 254; manual Set allows 82 (size 1, 0-1) and 254 (size 2, 1-32767). Value
 never read or written. Group 1 Lifeline only; Node 1 removal stays blocked.
 Run `groovy tests/drivers/aeotec/oa_aeotec_range_extender_6_test.groovy`.
 
-`oa@devolo-scene-switch` (`user/devolo/oa_devolo_scene_switch.groovy`) accepts
+`oa@devolo-scene-switch` (`drivers/devolo/oa_devolo_scene_switch.groovy`) accepts
 only Devolo MT2652 / DEVE9359 `0175/0100/0101` (ZC10-14090021). The manual does
 not number Central Scene scenes, so its `buttonProfile().sceneMap` maps only
-scenes confirmed by a live press test on this unit. The 2026-12-02 tap test on
-UG-Flur-T (parameters 1/2 = 1, pair mode) confirmed scenes 1, 2, 5, 6 = buttons
+scenes confirmed by a live press test. The tap test in pair mode
+(parameters 1/2 = 1) confirmed scenes 1, 2, 5, 6 = buttons
 1-4; only button 1 hold/release has been observed, so holds of buttons 2-4
 remain unconfirmed. Do not change the map without new press-test evidence.
 A product `sceneMap` replaces the WallMote identity rule: mapped
@@ -455,7 +455,7 @@ The shared test fixture accepts an optional source transform closure for
 driver-variant tests; it never changes driver files.
 
 Meter drivers for Shelly, Aeotec Smart Switch, Devolo, Fibaro and Qubino also
-include `oa.zwavePowerCommon` from `user/common/oa_zwave_power_common.groovy`;
+include `oa.zwavePowerCommon` from `drivers/common/oa_zwave_power_common.groovy`;
 install this library before saving those drivers. It shares electric meter
 scale definitions, finite-value validation and the Meter V4 import Get encoding.
 It does not establish product support for a scale: each driver retains its
@@ -472,15 +472,14 @@ Aeotec Smart Switch, Devolo, Fibaro and Qubino product regression tests.
 and `reportReceivedAt` record accepted reports and per-measurement receipt
 times, even when the value is unchanged. Timestamps use explicit UTC offsets.
 Do not infer offline status from an unchanged value or an old event date.
-A driver may define optional `diagnosticServiceEventIntervalSeconds()`
-(0-3600; absent or invalid means 0, every change is published). When positive,
-`lastMessageAt`, `lastReportAt`, `lastReportType`, `reportReceivedAt` and
-`diagnosticCounters` publish at most one event per attribute per interval to
-reduce hub/integration load; exact latest values stay in state
+Every driver publishes `lastMessageAt`, `lastReportAt`, `lastReportType`,
+`reportReceivedAt` and `diagnosticCounters` at most once per attribute per
+60 s (fixed in `oa.zwaveDiagnostics`, no per-driver override and no catch-up
+job) to reduce hub/integration load; exact latest values stay in state
 (`diagnosticLastMessageAt`, `diagnosticLastReport`, `diagnosticReportTimes`,
-`diagnosticCounters`), so attributes may lag. Measurement, status and
-`diagnosticLastIssue` events are never throttled; the manual counter reset
-publishes immediately.
+`diagnosticCounters`), so attributes may lag until the next frame after the
+interval. Measurement, status and `diagnosticLastIssue` events are never
+throttled; the manual counter reset publishes immediately.
 Failed-node handling is opt-in through optional `diagnosticHealthTracking()`
 returning true; only listening/FLiRS nodes may opt in (`oa.zwavePowerCommon`,
 `oa.zwaveLightingCommon`, Steinel L810, both MCOHome drivers, Aeotec radiator
@@ -654,7 +653,7 @@ not emit a second acknowledgement for a wrapper already handled by Z-Wave JS.
 
 ## Steinel L 810 outdoor light
 
-`user/steinel/oa_steinel_l810.groovy` uses the shared diagnostics, version and
+`drivers/steinel/oa_steinel_l810.groovy` uses the shared diagnostics, version and
 sensor libraries. The user confirmed the
 [Alliance
 listing](https://products.z-wavealliance.org/z-wave-product/l-810-led-ihf-z-wave/)
@@ -876,7 +875,7 @@ for both models alongside all other device-driver regressions.
 
 ## MCOHome A8-9 read-only driver
 
-`user/mcohome/oa_mcohome_a8_9.groovy` defines `oa@mcohome-a8-9` and shares
+`drivers/mcohome/oa_mcohome_a8_9.groovy` defines `oa@mcohome-a8-9` and shares
 `oa.zwaveSensorCommon`; it has no Configuration capability or parameter writes.
 Match only owned fingerprint `015F/A803/1352`, including decimal Device Data
 fallback. The maintainer owns one old and two new A8-9 versions. Do not infer
@@ -912,8 +911,6 @@ new motion events or rescheduling. The single `mcohomeMotionTimeout` callback
 re-arms for the remaining time and publishes `inactive` only after the hold
 expires; PIR 0 and invalid reports never shorten it. This clears motion
 locally from the absence of reports, not from a device report.
-Both MCOHome drivers return 60 from `diagnosticServiceEventIntervalSeconds()`,
-limiting shared service attributes to one event per minute (see diagnostics).
 Future A8-9 work must add guarded motion-only stale-state recovery and startup
 resynchronization using a type-2 read only after its query/response semantics
 are validated for the owned 1352 fingerprint; the existing full Refresh's
@@ -962,9 +959,9 @@ both Aeotec motion regressions and the shared diagnostics tests after changes.
 
 ## Aeotec and ABUS RGBWW lamp drivers
 
-`user/aeotec/oa_aeotec_bulb.groovy` and
-`user/abus/oa_abus_bulb.groovy` share `oa.zwaveLightingCommon` from
-`user/common/oa_zwave_lighting_common.groovy`, after diagnostics, version and
+`drivers/aeotec/oa_aeotec_bulb.groovy` and
+`drivers/abus/oa_abus_bulb.groovy` share `oa.zwaveLightingCommon` from
+`drivers/common/oa_zwave_lighting_common.groovy`, after diagnostics, version and
 sensor transport libraries. Match only ZWA002 `0371/0003/0002` or SHLM10000
 `0403/0003/0001` respectively. Preserve the existing standalone diagnostic
 driver's explicit calibration controls. The new ZWA002 driver permits the
@@ -1085,7 +1082,7 @@ Run `test/common/oa_zwave_lighting_test.groovy` for both shells.
 
 ## ABUS SHRM10000 smoke observer
 
-`user/abus/oa_abus_smoke.groovy` uses the four shared
+`drivers/abus/oa_abus_smoke.groovy` uses the four shared
 diagnostics/version/sensor/Wake-Up
 libraries and only fingerprint `0403/0002/0003`. The user separately confirmed
 the [Alliance
@@ -1157,7 +1154,7 @@ Notifications identically, without sending commands or ending the wake session.
 
 ## Aeotec Radiator Thermostat driver
 
-`user/aeotec/oa_aeotec_radiator_thermostat.groovy` supports only the ZWA021
+`drivers/aeotec/oa_aeotec_radiator_thermostat.groovy` supports only the ZWA021
 fingerprint `0371/0002/0015` (Z-Wave Europe manual ZC10-20076945; the Alliance
 listing's product ID 0x0016 differs). It uses the shared diagnostics, version
 and
@@ -1180,14 +1177,20 @@ parameter 6 is 0. Notifications map Power Management battery events 0/10/11
 and System hardware events 0/1/3; window-open reports are not mapped until
 observed. Parameters 1-8 are limited to the manual's ranges (1 byte each);
 parameter 8 accepts 0-50, 128 (external sensor) and 206-255 (negative offset,
-sent signed). Association access is read-only Lifeline group 1. Run
-`test/aeotec/oa_aeotec_radiator_thermostat_test.groovy`.
+sent signed). Create one standalone Hubitat `Generic Component Switch` child
+on install/update so automations can use Full Power independently of the
+climate entity: child On requests `full power`, child Off requests `heat`, and
+its switch state follows supported Thermostat Mode reports only (no optimistic
+state). Refuse commands from an unrecognized child or thermostat fingerprint.
+The user must separately include the child in Maker API for Home Assistant.
+Association access is read-only Lifeline group 1. Run
+`tests/drivers/aeotec/oa_aeotec_radiator_thermostat_test.groovy`.
 
 ## Qubino relay drivers
 
 Keep `oa@qubino-smart-plug` (`0159/0002/0054`) and
 `oa@qubino-flush-2-relays` (`0159/0002/0051`) separate. Both include
-`oa.qubinoRelayCommon` from `user/qubino/oa_qubino_relay_common.groovy`,
+`oa.qubinoRelayCommon` from `drivers/qubino/oa_qubino_relay_common.groovy`,
 after the diagnostics/version/sensor libraries. The user approved Smart Plug
 reads and guarded writes from the Z-Wave Europe ZMNHYD1 manual (HW2/FW3.00,
 `ZC10-18116325`). Read All covers only parameters 11, 12, 30, 40, 42, 50-52 and
@@ -1270,7 +1273,7 @@ Run `test/qubino/oa_qubino_relay_test.groovy` for both products.
 
 ## MCOHome CO2 protocol observer
 
-`user/mcohome/oa_mcohome_co2_observer.groovy` matches only `015F/0902/5102`.
+`drivers/mcohome/oa_mcohome_co2_observer.groovy` matches only `015F/0902/5102`.
 It deliberately makes no MH9-CO2-12 versus mains-variant claim. The
 2026-11-20 capture confirms CO2 ppm and humidity %; the 2026-11-24..30
 captures also confirm unsolicited Air temperature (°C) from three units.

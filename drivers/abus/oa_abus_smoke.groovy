@@ -27,7 +27,7 @@ private Map sensorProfile() {
      debugGetResponses: true,
      // Cover the documented 24 h inclusion default plus 10% while unknown.
      wakeUpTimeout: 95040,
-     // Range reported by Node 133 at inclusion (Wake Up Interval Capabilities).
+     // Range reported at inclusion (Wake Up Interval Capabilities).
      wakeUpIntervalLimits: [min: 60, max: 86400, step: 60]]
 }
 

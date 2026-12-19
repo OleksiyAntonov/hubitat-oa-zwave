@@ -21,7 +21,7 @@ metadata {
     }
 }
 
-// Thermostat Mode values reported as supported by Node 143 (Z-Wave JS interview, 2026-12-09).
+// Thermostat Mode values reported as supported in a Z-Wave JS interview.
 private Map thermostatModes() {
     [0: 'off', 1: 'heat', 11: 'energy save heat', 15: 'full power']
 }
@@ -44,13 +44,78 @@ private Map sensorCommandVersions() {
 
 def installed() {
     publishThermostatSupport()
+    thermostatEnsureFullPowerChild()
     diagnosticSilenceArm()
 }
 
 def updated() {
     publishThermostatSupport()
+    thermostatEnsureFullPowerChild()
     diagnosticSilenceArm()
 }
+
+private String thermostatFullPowerChildDni() {
+    return "${device.deviceNetworkId}-full-power".toString()
+}
+
+private void thermostatEnsureFullPowerChild() {
+    if (!matchingSensorDevice()) {
+        log.warn 'Full Power switch child not created: unsupported or unknown thermostat fingerprint.'
+        return
+    }
+    String dni = thermostatFullPowerChildDni()
+    def child = getChildDevice(dni)
+    if (child) {
+        if (child.getDataValue('oaControl') != 'full-power') {
+            log.warn "Full Power switch child ${dni} already exists but is not owned by this control."
+            return
+        }
+    } else {
+        try {
+            String label = "${device.displayName} - Full Power".toString()
+            child = addChildDevice('hubitat', 'Generic Component Switch', dni,
+                [name: label, label: label, isComponent: false])
+            if (!child) {
+                log.warn "Full Power switch child ${dni} could not be created."
+                return
+            }
+            child.updateDataValue('oaControl', 'full-power')
+            log.info "Created Full Power switch child ${dni}."
+        } catch (Exception error) {
+            log.warn "Full Power switch child ${dni} could not be created: ${error.message}"
+            return
+        }
+    }
+    String mode = device.currentValue('thermostatMode', true)?.toString()
+    if (mode in thermostatModes().values()) thermostatSyncFullPowerChild(mode)
+}
+
+private def thermostatFullPowerChild() {
+    String dni = thermostatFullPowerChildDni()
+    def child = getChildDevice(dni)
+    return child?.deviceNetworkId == dni && child.getDataValue('oaControl') == 'full-power' ? child : null
+}
+
+private void thermostatSyncFullPowerChild(String mode) {
+    def child = thermostatFullPowerChild()
+    if (!child) return
+    String value = mode == 'full power' ? 'on' : 'off'
+    if (child.currentValue('switch') != value) child.parse([[name: 'switch', value: value]])
+}
+
+private void thermostatSetChildMode(child, String mode) {
+    def registeredChild = thermostatFullPowerChild()
+    if (!matchingSensorDevice() || !registeredChild || child?.id == null ||
+        registeredChild.id?.toString() != child.id.toString()) {
+        log.warn 'Full Power child command refused: child identity or thermostat fingerprint does not match.'
+        return
+    }
+    def commands = setThermostatMode(mode)
+    if (commands) sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
+}
+
+def componentOn(child) { thermostatSetChildMode(child, 'full power') }
+def componentOff(child) { thermostatSetChildMode(child, 'heat') }
 
 private void publishThermostatSupport() {
     def values = [
@@ -148,10 +213,13 @@ private Boolean publishSensorMeasurement(type, scale, value) {
     return sensorMeasurement(sensors, type, scale, value)
 }
 
-private void publishActiveSetpoint() {
-    String mode = device.currentValue('thermostatMode')
+// The hub's cached currentValue can still return the previous value right after sendEvent,
+// so use the value just published and bypass the cache for the other attribute.
+private void publishActiveSetpoint(Map published) {
+    String mode = published.containsKey('thermostatMode') ? published.thermostatMode : device.currentValue('thermostatMode', true)
     String source = mode == 'heat' ? 'heatingSetpoint' : (mode == 'energy save heat' ? 'energySaveHeatingSetpoint' : null)
-    def value = source ? device.currentValue(source) : null
+    if (!source) return
+    def value = published.containsKey(source) ? published[source] : device.currentValue(source, true)
     if (value != null) sendEvent(name: 'thermostatSetpoint', value: value, unit: 'C')
 }
 
@@ -168,7 +236,8 @@ private Boolean publishThermostatMode(value) {
     }
     publishThermostatSupport()
     diagnosticPublish(name: 'thermostatMode', value: mode)
-    publishActiveSetpoint()
+    publishActiveSetpoint(thermostatMode: mode)
+    thermostatSyncFullPowerChild(mode)
     return true
 }
 
@@ -186,8 +255,9 @@ private Boolean publishThermostatSetpoint(type, scale, value) {
         diagnosticIssue('invalid', 'Invalid thermostat setpoint report.')
         return false
     }
-    diagnosticPublish(name: name, value: thermostatNumber(value), unit: 'C')
-    publishActiveSetpoint()
+    def setpoint = thermostatNumber(value)
+    diagnosticPublish(name: name, value: setpoint, unit: 'C')
+    publishActiveSetpoint([(name): setpoint])
     return true
 }
 
@@ -288,6 +358,6 @@ private Boolean sensorSpecificJson(Map message, Map entry) {
 // Listening/FLiRS node: consecutive switch/refresh timeouts mark it offline and block further commands.
 private boolean diagnosticHealthTracking() { true }
 
-// Unsolicited reports arrive at least every ~7 h (Node 143 capture 2026-12-09..11); 24 h of silence
-// means the node stopped reporting (2026-12-11 failure stayed online without this check).
+// Unsolicited reports in the capture were at most about 7 h apart before the device fell silent.
+// Use a 24 h silence limit because the device can stop reporting while remaining online.
 private int diagnosticSilenceLimitSeconds() { 86400 }

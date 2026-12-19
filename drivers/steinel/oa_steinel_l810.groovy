@@ -40,9 +40,8 @@ def steinelStartupRefresh() {
     if (commands) sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
 }
 
-// The lamp can stop sending its own reports while still answering Gets (2026-12-09 17:34: no
-// motion or illuminance report afterwards, so HA kept a daytime 238 lx). Missed on/off changes are
-// caught by a scheduler-managed level read; while self-reporting is silent the same poll also reads
+// The lamp can stop sending its own motion and illuminance reports while still answering Gets.
+// A scheduler-managed level read catches missed on/off changes. While self-reporting is silent it also reads
 // illuminance. Only oa@queryscheduler calls this; there is no own polling chain.
 // A final refreshStatus is always published so the app never waits for a query that was not sent.
 def schedulerPollTracked(seconds, String pollId) { schedulerPoll(seconds, pollId) }

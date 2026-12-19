@@ -22,23 +22,23 @@ and run `make traceability`.
 
 | Document | Requirements | Verified | Implemented | Open | Other |
 | --- | --- | --- | --- | --- | --- |
-| [Functional](functional.md) | 16 | 15 | 1 | 0 | 0 |
+| [Functional](functional.md) | 17 | 15 | 2 | 0 | 0 |
 | [Safety](safety.md) | 7 | 7 | 0 | 0 | 0 |
 | [Security](security.md) | 4 | 4 | 0 | 0 | 0 |
-| [Non-functional](non-functional.md) | 8 | 8 | 0 | 0 | 0 |
+| [Non-functional](non-functional.md) | 10 | 9 | 1 | 0 | 0 |
 | [Legal](legal.md) | 3 | 3 | 0 | 0 | 0 |
-| **Total** | **38** | **37** | **1** | **0** | **0** |
+| **Total** | **41** | **38** | **3** | **0** | **0** |
 
 ## Stakeholder needs coverage
 
 | Need | Statement | Refined by |
 | --- | --- | --- |
-| STK-001 | As a Hubitat user I want local drivers that report my Z-Wave devices' state accurately and never invent values. | FR-LIB-004, FR-DRV-001, FR-DRV-003, FR-DRV-004, SR-007, NFR-SEC-001 |
+| STK-001 | As a Hubitat user I want local drivers that report my Z-Wave devices' state accurately and never invent values. | FR-LIB-004, FR-DRV-001, FR-DRV-003, FR-DRV-004, FR-DRV-007, SR-007, NFR-PRF-001, NFR-SEC-001 |
 | STK-002 | As a user I want device configuration, associations and controller state to change only when I deliberately perform the change myself. | FR-LIB-002, FR-DRV-001, SR-001, SR-002, SR-003, SR-004, SR-005, SR-006, NFR-SEC-002 |
 | STK-003 | As a user I want on-demand diagnostics (versions, parameters, associations, wake-up, hub Z-Wave log) to investigate a device. | FR-LIB-002, FR-LIB-003, FR-DRV-002, FR-DRV-003, FR-DRV-006, SR-004, NFR-SEC-001 |
 | STK-004 | As a user I want read-only refresh queries of several devices to be serialised so that they do not flood the Z-Wave mesh. | FR-DRV-005, FR-APP-001, FR-APP-002, SR-005 |
 | STK-005 | As a user I want to install and update the whole package with Hubitat Package Manager or as a Hubitat bundle. | FR-LIB-001, FR-PKG-001, FR-PKG-002, FR-PKG-003, FR-PKG-004, NFR-CMP-001, NFR-CMP-002, NFR-DOC-001, NFR-DOC-002 |
-| STK-006 | As the maintainer I want versioned, documented and traceable releases with automated checks. | FR-PKG-002, NFR-DOC-002, NFR-DOC-003, NFR-MNT-001, NFR-MNT-002, NFR-MNT-003, NFR-SEC-003, NFR-SEC-004 |
+| STK-006 | As the maintainer I want versioned, documented and traceable releases with automated checks. | FR-PKG-002, NFR-DOC-002, NFR-DOC-003, NFR-DOC-004, NFR-MNT-001, NFR-MNT-002, NFR-MNT-003, NFR-SEC-003, NFR-SEC-004 |
 | STK-007 | As the maintainer I want to be legally safe: clear license, no copied third-party code, no warranty. | NFR-LEG-001, NFR-LEG-002, NFR-LEG-003 |
 
 ## Requirements to design and verification
@@ -55,6 +55,7 @@ and run `make traceability`.
 | FR-DRV-004 | [Functional](functional.md) | STK-001 | Verified | `oa.zwaveDiagnostics` parameter attributes | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-DRV-005 | [Functional](functional.md) | STK-004 | Verified | `schedulerPollTracked` in the scheduler-capable drivers | `tests/drivers/mcohome/oa_mcohome_co2_observer_test.groovy`, `tests/drivers/devolo/oa_devolo_smart_switch_test.groovy`, `tests/drivers/qubino/oa_qubino_relay_test.groovy`, `tests/drivers/steinel/oa_steinel_l810_test.groovy` |
 | FR-DRV-006 | [Functional](functional.md) | STK-003 | Verified | `drivers/_diag/` | `tests/drivers/_diag/oa_zwave_diag_test.groovy`, `tests/drivers/_diag/zwave_log_capture_test.groovy` |
+| FR-DRV-007 | [Functional](functional.md) | STK-001 | Implemented | `drivers/aeotec/oa_aeotec_radiator_thermostat.groovy` Full Power child switch | `tests/drivers/aeotec/oa_aeotec_radiator_thermostat_test.groovy`; real hub child creation and mode confirmation through Maker API pending |
 | FR-APP-001 | [Functional](functional.md) | STK-004 | Verified | `apps/oa_query_scheduler.groovy` | `tests/apps/oa_query_scheduler_test.groovy` |
 | FR-APP-002 | [Functional](functional.md) | STK-004 | Verified | `apps/oa_query_scheduler.groovy` watchdog and gap | `tests/apps/oa_query_scheduler_test.groovy` |
 | FR-PKG-001 | [Functional](functional.md) | STK-005 | Verified | `scripts/build_bundle.py`, `make bundle` | `tests/scripts/test_build_bundle.py::test_repository_bundles` |
@@ -72,13 +73,15 @@ and run `make traceability`.
 | NFR-CMP-002 | [Non-functional](non-functional.md) | STK-005 | Verified | `definition`/`library` names in `apps/` and `drivers/` | `tests/scripts/test_build_bundle.py::test_repository_bundles`; inspection on changes |
 | NFR-DOC-001 | [Non-functional](non-functional.md) | STK-005 | Verified | `README.md`, `docs/user-guide.md` | Inspection |
 | NFR-DOC-002 | [Non-functional](non-functional.md) | STK-005, STK-006 | Verified | `docs/conf.py`, `.github/workflows/docs.yml`, `.github/workflows/release.yml` | `make docs` (`-W`), inspection |
-| NFR-DOC-003 | [Non-functional](non-functional.md) | STK-006 | Verified | `scripts/traceability.py`, `docs/requirements/traceability.md` | `tests/scripts/test_traceability.py` |
+| NFR-DOC-003 | [Non-functional](non-functional.md) | STK-006 | Verified | `scripts/traceability.py`, `docs/requirements/traceability.md`, `docs/requirements/component-traceability.md` | `tests/scripts/test_traceability.py` |
+| NFR-DOC-004 | [Non-functional](non-functional.md) | STK-006 | Implemented | `.githooks/pre-commit`, `.github/workflows/docs-preview.yml` | Local staged-snapshot build and archive checks; first Pages deployment from `dev` pending |
 | NFR-LEG-001 | [Legal](legal.md) | STK-007 | Verified | `LICENSE`, `NOTICE`, `REUSE.toml` | `reuse lint` |
 | NFR-LEG-002 | [Legal](legal.md) | STK-007 | Verified | `.github/instructions/drivers.instructions.md` source rules | Inspection |
 | NFR-LEG-003 | [Legal](legal.md) | STK-007 | Verified | `NOTICE`, `README.md`, `docs/index.md` | Inspection |
 | NFR-MNT-001 | [Non-functional](non-functional.md) | STK-006 | Verified | `scripts/versioning.py`, `Makefile` version targets | `tests/scripts/test_versioning.py` |
 | NFR-MNT-002 | [Non-functional](non-functional.md) | STK-006 | Verified | `.github/workflows/release.yml` | Inspection |
 | NFR-MNT-003 | [Non-functional](non-functional.md) | STK-006 | Verified | `Makefile` `test-groovy`, `lint`, `typecheck`, `reuse`; `.github/workflows/ci.yml` | CI `lint`, `test` and `groovy` jobs, `make check` |
+| NFR-PRF-001 | [Non-functional](non-functional.md) | STK-001 | Verified | `oa.zwaveDiagnostics` `diagnosticServiceEvent` | `tests/drivers/common/zwave_diagnostics_test.groovy`, `tests/drivers/mcohome/oa_mcohome_a8_9_test.groovy` |
 | NFR-SEC-001 | [Security](security.md) | STK-001, STK-003 | Verified | `drivers/_diag/zwave_log_capture.groovy` | `tests/drivers/_diag/zwave_log_capture_test.groovy`; inspection: no `httpGet`/`httpPost`/`asynchttp` in `apps/` and `drivers/` |
 | NFR-SEC-002 | [Security](security.md) | STK-002 | Verified | `zwaveSecureEncap` in libraries and drivers | Inspection of `drivers/` |
 | NFR-SEC-003 | [Security](security.md) | STK-006 | Verified | `.gitignore`, `SECURITY.md` | Inspection before each release |

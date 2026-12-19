@@ -12,6 +12,26 @@ def h = fixture('aeotec/oa_aeotec_radiator_thermostat.groovy', [
        class NotificationReport extends hubitat.zwave.Command { Short notificationType, event }'''
 ], [manufacturer: '881', deviceType: '2', deviceId: '21'])
 def driver = h.driver
+def device = h.driver.binding.device
+device.deviceNetworkId = 'ZWA021'
+device.displayName = 'Bathroom Thermostat'
+def children = [:], childEvents = [], createdChildren = []
+def makeChild = { String dni, Integer id, Map data = [:] ->
+    def childState = [:]
+    [id: id, deviceNetworkId: dni, data: data,
+     getDataValue: { key -> data[key] },
+     updateDataValue: { key, value -> data[key] = value },
+     currentValue: { name -> childState[name] },
+     parse: { events ->
+         childEvents.addAll(events)
+         events.each { childState[it.name] = it.value }
+     }]
+}
+driver.metaClass.getChildDevice = { String dni -> children[dni] }
+driver.metaClass.addChildDevice = { String namespace, String type, String dni, Map properties ->
+    createdChildren << [namespace: namespace, type: type, dni: dni] + properties
+    children[dni] = makeChild(dni, 9001)
+}
 h.zwave.thermostatModeV2 = [thermostatModeGet: { -> h.frame('modeGet', [:]) },
                             thermostatModeSet: { Map args -> h.frame('modeSet', args) }]
 h.zwave.thermostatSetpointV2 = [thermostatSetpointGet: { Map args -> h.frame('setpointGet', args) },
@@ -28,9 +48,13 @@ assert last('supportedThermostatModes') == '["off","heat","energy save heat","fu
 assert last('supportedThermostatFanModes') == '[]'
 assert last('minSetpoint') == 8 && last('maxSetpoint') == 28
 assert h.calls.isEmpty()
+assert createdChildren == [[namespace: 'hubitat', type: 'Generic Component Switch', dni: 'ZWA021-full-power',
+    name: 'Bathroom Thermostat - Full Power', label: 'Bathroom Thermostat - Full Power', isComponent: false]]
+assert children.size() == 1 && childEvents.isEmpty() && h.hubCommands.isEmpty()
 int supportEvents = h.events.size()
 driver.updated()
 assert h.events.size() == supportEvents
+assert createdChildren.size() == 1
 
 // Refresh: JSON Gets only, no writes.
 assert driver.refresh().size() == 6
@@ -48,6 +72,7 @@ assert last('temperature') == 17.35 && last('thermostatMode') == 'heat' && last(
 assert last('heatingSetpoint') == 22 && last('energySaveHeatingSetpoint') == 18 && last('battery') == 100
 assert last('thermostatSetpoint') == 22
 assert last('thermostatOperatingState') == null
+assert childEvents.last() == [name: 'switch', value: 'off']
 
 // Setpoint: native Set, JSON Get, confirmed by the matching report.
 assert !driver.setHeatingSetpoint(7.5) && !driver.setHeatingSetpoint(28.5) && !driver.setHeatingSetpoint(21.25)
@@ -68,6 +93,19 @@ driver.parse('{"cc":67,"cmd":3,"ep":0,"values":[{"commandClass":67,"endpoint":0,
 assert last('heatingSetpoint') == 21.5
 h.calls.clear()
 
+// Hub cache: currentValue without skipCache returns the pre-execution value; thermostatSetpoint must follow reports.
+def liveValue = device.currentValue
+def staleSnapshot = [thermostatMode: 'energy save heat', heatingSetpoint: 22, energySaveHeatingSetpoint: 18]
+device.currentValue = { name, skipCache = false -> skipCache ? liveValue(name, true) : staleSnapshot[name] }
+driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 1]))
+assert last('thermostatMode') == 'heat' && last('thermostatSetpoint') == 21.5
+driver.zwaveEvent(h.report('thermostatsetpointv2.ThermostatSetpointReport', [setpointType: 1, scale: 0, scaledValue: 19.0]))
+assert last('heatingSetpoint') == 19 && last('thermostatSetpoint') == 19
+driver.zwaveEvent(h.report('thermostatsetpointv2.ThermostatSetpointReport', [setpointType: 11, scale: 0, scaledValue: 17.0]))
+assert last('thermostatSetpoint') == 19
+device.currentValue = liveValue
+h.calls.clear()
+
 // Modes: only device-supported heating modes; cooling and fan commands refused.
 ['auto', 'cool', 'emergencyHeat', 'fanOn', 'fanAuto', 'fanCirculate'].each { assert !driver."${it}"() }
 assert !driver.setThermostatMode('cool') && !driver.setThermostatFanMode('on') && !driver.setCoolingSetpoint(25)
@@ -83,9 +121,32 @@ driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 0]))
 assert last('thermostatMode') == 'off'
 driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 15]))
 assert last('thermostatMode') == 'full power'
+assert childEvents.last() == [name: 'switch', value: 'on']
+int childStateEvents = childEvents.size()
+driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 15]))
+assert childEvents.size() == childStateEvents
 driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 2]))
 assert last('thermostatMode') == 'full power' && last('thermostatModeCode') == 2
+assert childEvents.size() == childStateEvents
 h.calls.clear()
+def fullPowerChild = children['ZWA021-full-power']
+driver.componentOff(fullPowerChild)
+assert h.calls*.name == ['modeSet', 'modeGet']
+assert h.calls[0].args == [mode: 1]
+assert h.hubCommands.size() == 1 && h.hubCommands.last().commands == ['secure modeSet', 'secure modeGet']
+assert childEvents.size() == childStateEvents
+driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 1]))
+assert childEvents.last() == [name: 'switch', value: 'off']
+h.calls.clear()
+driver.componentOn(fullPowerChild)
+assert h.calls*.name == ['modeSet', 'modeGet'] && h.calls[0].args == [mode: 15]
+assert h.hubCommands.size() == 2 && childEvents.last() == [name: 'switch', value: 'off']
+driver.zwaveEvent(h.report('thermostatmodev2.ThermostatModeReport', [mode: 15]))
+assert childEvents.last() == [name: 'switch', value: 'on']
+h.calls.clear()
+driver.componentOn([id: 9002, deviceNetworkId: 'ZWA021-full-power'])
+assert h.calls.isEmpty() && h.hubCommands.size() == 2
+h.warnings.clear()
 
 // Valve position and notifications.
 driver.parse('{"cc":38,"cmd":3,"ep":0,"values":[{"commandClass":38,"endpoint":0,"property":"currentValue","newValue":42}]}')
@@ -142,5 +203,7 @@ new GroovyShell(new Binding(driver: driver)).evaluate(
 h.calls.clear()
 h.driver.binding.device.getDataValue = { null }
 assert !driver.refresh() && !driver.setHeatingSetpoint(21) && !driver.heat()
+driver.componentOn(fullPowerChild)
 assert h.calls.isEmpty()
+assert h.hubCommands.isEmpty() && h.warnings.any { it.contains('identity or thermostat fingerprint') }
 println 'oa_aeotec_radiator_thermostat_test: OK'

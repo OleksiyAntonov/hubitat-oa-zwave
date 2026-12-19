@@ -9,7 +9,7 @@ def classes = [
     '''package hubitat.zwave.commands.wakeupv2
        class WakeUpNotification extends hubitat.zwave.Command {}'''
 ]
-// Hubitat device 280 reports decimal identifiers 134/2/130.
+// Hubitat reports decimal identifiers 134/2/130 for this model.
 def ids = [manufacturer: 134, deviceType: 2, deviceId: 130]
 def h = fixture('aeotec/oa_aeotec_wallmote_quad.groovy', classes, ids)
 def d = h.driver

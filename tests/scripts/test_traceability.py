@@ -90,6 +90,41 @@ def test_check_detects_stale_matrix(req_dir: Path) -> None:
     assert traceability.main(["--check", "--dir", str(req_dir)]) == 0
 
 
+def test_component_status_change_marks_only_component_matrix_stale(req_dir: Path) -> None:
+    matrix = req_dir / traceability.MATRIX_FILE
+    before = matrix.read_bytes()
+    evidence = req_dir / traceability.COMPONENT_EVIDENCE
+    text = evidence.read_text("utf-8")
+    scope = "Child identity, mode commands and report-driven switch state in the stub hub"
+    evidence.write_text(text.replace(f"{scope} | Verified", f"{scope} | Implemented"), "utf-8")
+    args = ["--dir", str(req_dir)]
+    assert traceability.main([*args, "--check"]) == 1
+    assert traceability.main(args) == 0
+    assert matrix.read_bytes() == before
+    component_matrix = (req_dir / traceability.COMPONENT_MATRIX).read_text("utf-8")
+    assert f"{scope} | Implemented" in component_matrix
+    assert traceability.main([*args, "--check"]) == 0
+
+
+def test_component_missing_evidence_fails(tmp_path: Path) -> None:
+    source = tmp_path / "drivers" / "example.groovy"
+    source.parent.mkdir()
+    source.touch()
+    _, requirements = traceability.collect(REQUIREMENTS)
+    header = "| " + " | ".join(traceability.COMPONENT_HEADER) + " |\n"
+    separator = "| --- | --- | --- | --- | --- |\n"
+    with pytest.raises(traceability.TraceabilityError, match="missing components"):
+        traceability.render_components(tmp_path, header + separator, requirements)
+    with pytest.raises(traceability.TraceabilityError, match="missing evidence"):
+        traceability.render_components(
+            tmp_path,
+            header
+            + separator
+            + "| drivers/example.groovy | FR-DRV-001 | Guarded writes | Verified | — |\n",
+            requirements,
+        )
+
+
 def test_untraced_requirement_fails(req_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
     legal = req_dir / "legal.md"
     trace_row = "| NFR-LEG-003 | `NOTICE`, `README.md`, `docs/index.md` | Inspection |\n"

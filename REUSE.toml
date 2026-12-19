@@ -9,6 +9,7 @@ path = [
   "**/*.json",
   "uv.lock",
   "NOTICE",
+  "pages/dev-preview.tar.gz",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Oleksiy Antonov"

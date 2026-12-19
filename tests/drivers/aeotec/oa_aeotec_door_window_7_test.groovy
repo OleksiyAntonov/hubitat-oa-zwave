@@ -43,7 +43,7 @@ def classes = [
             [notificationType: type, event: event, eventParameter: parameters]))
     }
     assert values('contact').isEmpty() && values('tilt').isEmpty()
-    // Decimal numeric identifiers are observed on test device 530, not just strings.
+    // Hubitat can return decimal numeric identifiers, not just strings.
     update(11, true)
     assert values('tilt') == ['active'] && !values('contact')
     assert values('windowState') == ['unknown']
@@ -84,7 +84,7 @@ def classes = [
     assert ['contact', 'windowState', 'tamper'].collect { values(it).size() } == stateCounts
     assert values('diagnosticLastIssue').size() == issues && d.state.diagnosticCounters.notificationUnknown == 1
     assert d.state.diagnosticCounters.notificationIdle == 2
-    // Node 38 reported Access Control `unknown` = 0 (Notification idle, 2026-12-06): counted, contact not inferred.
+    // Access Control `unknown` = 0 (Notification idle): counted, contact not inferred.
     issues = values('diagnosticLastIssue').size()
     d.parse(groovy.json.JsonOutput.toJson([cc: 113, cmd: 5, ep: 0,
         values: [[commandClass: 113, endpoint: 0, property: 'Access Control', propertyKey: 'unknown', newValue: 0]]]))
@@ -297,7 +297,7 @@ def classes = [
     assert values('windowState').last() == 'closed'
     update(11, false)
     assert values('windowState').takeRight(5) == ['closed', 'unknown', 'tilted', 'open', 'closed']
-    // Device 253 on 2026-12-04: Hubitat's cached currentValue lagged during rapid
+    // Hubitat's cached currentValue can lag during rapid
     // handle movement and swallowed real tilted/open changes.
     def device = d.binding.getVariable('device')
     def liveValue = device.currentValue

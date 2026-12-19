@@ -6,8 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 # Development workflow
 
 Develop on a persistent `dev` branch (or short feature branches merged into
-`dev`) and merge `dev` into the protected `main` branch by pull request. CI and
-Docs validate the change; neither publishes a release or deploys the site.
+`dev`) and merge `dev` into the protected `main` branch by pull request. CI
+and the required pull-request Docs build remain in place.
 Follow [Versioning](versioning.md) when the merged commit is ready to publish.
 
 ## Local setup
@@ -32,6 +32,36 @@ German (`de-DE`) dictionaries configured in `cspell.json`. Add genuine
 project terms to its `words` list in lower case; with German enabled, cspell
 matches case-sensitively and lower-case entries accept every capitalisation.
 In VS Code, install Code Spell Checker and its German extension.
+
+## Publish development documentation
+
+After `make setup`, enable the repository hooks once per clone:
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
+If the clone already has custom hooks, integrate these hooks instead of
+overwriting the existing configuration.
+
+When you commit or create a merge commit locally on `dev`, the hook runs
+Sphinx with warnings treated as errors, building from staged documentation
+and dependency inputs only. It stages `pages/dev-preview.tar.gz` with the
+commit; a failed build stops the commit. No build runs on other branches.
+After you push `dev`, GitHub Actions checks and deploys that static archive
+without running Sphinx. The [Pages site](https://oleksiyantonov.github.io/hubitat-oa-zwave/)
+then shows the latest pushed development preview, not local-only commits.
+GitHub still runs the lightweight deployment job; the other CI jobs
+and the required Docs check for pull requests are unchanged.
+
+Do not skip the hook on `dev`. GitHub web edits, automated merges and other
+updates that bypass it can leave the archive stale. In that case, update
+local `dev`, then make and push a local commit with the hook enabled (use
+`git commit --allow-empty` if there are no source changes).
+
+The preview contains no HPM manifests. Once a GitHub release is published,
+development deployments stop so they cannot overwrite release documentation or
+HPM manifests. Only an approved release may publish those manifests.
 
 ## Change drivers safely
 
@@ -71,7 +101,8 @@ In VS Code, install Code Spell Checker and its German extension.
    commit** for `dev` → `main` pull requests.
 7. Under **Settings → Pages**, set the source to **GitHub Actions**. Under
    **Settings → Environments → github-pages**, choose **Selected branches and
-   tags**, add a **Tag** rule `v*` and remove the `main` branch rule.
+   tags**, allow the **Tag** rule `v*` and the exact **Branch** rule `dev`
+   for the preview. Do not allow `main` or a wildcard branch rule.
 8. On the repository home page add the topics `hubitat`, `hubitat-package`,
    `hubitat-driver`, `hpm` and `z-wave`.
 9. Dependabot version-update pull requests target `dev`; promote them to

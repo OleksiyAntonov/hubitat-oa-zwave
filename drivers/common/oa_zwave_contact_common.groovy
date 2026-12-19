@@ -279,7 +279,7 @@ private Boolean sensorSpecificJson(Map message, Map entry) {
         return publishContactBattery(entry.newValue)
     }
     def specific = entry.metadata instanceof Map ? entry.metadata.ccSpecific : null
-    // Hubitat forwarded Node 130's Z-Wave JS Basic currentValue update as cmd 3, not Basic Set cmd 1.
+    // Hubitat can forward a Z-Wave JS Basic currentValue update as cmd 3, not Basic Set cmd 1.
     if (contactProfile().basicContact && message.cc == 0x20 && message.cmd in [1, 3] &&
         entry.property == 'currentValue') {
         return publishContactBinary(entry.newValue, 'Basic Set value update')

@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Oleksiy Antonov
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+[ "$(git symbolic-ref --quiet --short HEAD || true)" = dev ] || exit 0
+cd "$(git rev-parse --show-toplevel)"
+root=$PWD
+tree=$(git write-tree)
+tmp=$(mktemp -d)
+trap 'find "$tmp" -depth -delete' EXIT
+mkdir "$tmp/snapshot" "$tmp/html" "$tmp/cache"
+
+# Build the staged inputs, not unstaged changes or a previous Sphinx output.
+git archive --output="$tmp/source.tar" "$tree" \
+    docs packageManifest.json repository.json pyproject.toml uv.lock
+tar -xf "$tmp/source.tar" -C "$tmp/snapshot"
+UV_PROJECT_ENVIRONMENT="$root/.venv" uv run --project "$tmp/snapshot" --locked \
+    sphinx-build -W --keep-going -t dev_preview -b html -d "$tmp/cache" \
+    "$tmp/snapshot/docs" "$tmp/html"
+
+git rev-parse "$tree:docs" "$tree:packageManifest.json" "$tree:repository.json" \
+    "$tree:pyproject.toml" "$tree:uv.lock" > "$tmp/html/preview-source.txt"
+COPYFILE_DISABLE=1 tar -czf "$tmp/preview.tar.gz" -C "$tmp/html" .
+mkdir -p pages
+cp "$tmp/preview.tar.gz" pages/dev-preview.tar.gz
+git add -- pages/dev-preview.tar.gz

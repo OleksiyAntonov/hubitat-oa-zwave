@@ -26,9 +26,19 @@ assert !driver.diagnosticStartRequest('refresh', ['power'], 32)
 driver.diagnosticPublish(name: 'power', value: 0, unit: 'W')
 assert lastValue('refreshStatus').startsWith('Partial:')
 String firstReport = lastValue('lastReportAt')
+int counterEvents = events.count { it.name == 'diagnosticCounters' }
 clock += 1000
+driver.diagnosticMessage()
+driver.diagnosticPublish(name: 'power', value: 0, unit: 'W')
+// Service attributes are limited to one event per minute for every driver; state stays exact.
+assert lastValue('lastReportAt') == firstReport && events.count { it.name == 'diagnosticCounters' } == counterEvents
+assert events.count { it.name == 'lastMessageAt' } == 1 && events.count { it.name == 'power' } == 2
+assert driver.binding.state.diagnosticCounters.reports == 2 && driver.binding.state.diagnosticCounters.messages == 1
+assert driver.binding.state.diagnosticReportTimes.power == driver.diagnosticTimestamp()
+clock += 60000
 driver.diagnosticPublish(name: 'power', value: 0, unit: 'W')
 assert lastValue('lastReportAt') != firstReport
+assert new groovy.json.JsonSlurper().parseText(lastValue('diagnosticCounters')).reports == 3
 assert new groovy.json.JsonSlurper().parseText(lastValue('reportReceivedAt')).power == lastValue('lastReportAt')
 driver.diagnosticRefreshTimeout()
 assert lastValue('refreshStatus').contains('missing energy')
@@ -59,7 +69,15 @@ assert warnings.size() == before + 2
 String acceptedAt = lastValue('lastReportAt')
 driver.diagnosticMessage()
 assert lastValue('lastReportAt') == acceptedAt
-assert driver.binding.state.diagnosticCounters.messages == 1
+assert driver.binding.state.diagnosticCounters.messages == 2
+// Manual reset inside the throttle interval still publishes at once.
+int resetEvents = events.count { it.name == 'diagnosticCounters' }
+assert clock - driver.binding.state.diagnosticServicePublishedAt.diagnosticCounters < 60000
+driver."Diag Counters: Reset Unsupported"()
+assert events.count { it.name == 'diagnosticCounters' } == resetEvents + 1
+assert new groovy.json.JsonSlurper().parseText(lastValue('diagnosticCounters')).unsupported == 0
+driver.diagnosticIssue('unsupported', 'Unknown CC within the interval.')
+assert events.count { it.name == 'diagnosticCounters' } == resetEvents + 1
 def previousCounters = new LinkedHashMap(driver.binding.state.diagnosticCounters)
 def previousWarnings = new LinkedHashMap(driver.binding.state.diagnosticWarnings)
 def previousIssue = lastValue('diagnosticLastIssue')

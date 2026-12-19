@@ -39,6 +39,14 @@ select them manually in the device's **Type**. All product drivers also include
 
 *Scheduler* marks drivers that `oa@queryscheduler` can serialise.
 
+See [driver and library traceability](requirements/component-traceability.md)
+for verified cases and open gaps, and the [parameter UI plan](parameter-ui.md)
+for the proposed settings by device.
+
+The Aeotec Radiator Thermostat driver creates a standalone **Full Power**
+switch child. Include that child in Maker API to expose it to Home Assistant;
+turning it off requests the thermostat's normal `heat` mode.
+
 ## App (bundle `oa-zwave`)
 
 | App | Purpose |

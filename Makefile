@@ -55,10 +55,10 @@ test: ## Run the Python tool tests with coverage
 test-groovy: ## Run the Groovy driver and app tests (needs Java and Groovy)
 	@set -e; for t in $(GROOVY_TESTS); do echo "== $$t"; $(GROOVY) "$$t"; done
 
-traceability: ## Regenerate docs/requirements/traceability.md
+traceability: ## Regenerate the system and component traceability matrices
 	$(UV) run python scripts/traceability.py
 
-traceability-check: ## Fail if the traceability matrix is stale or inconsistent
+traceability-check: ## Fail if either traceability matrix is stale or inconsistent
 	$(UV) run python scripts/traceability.py --check
 
 version-show: ## Show the package version and release date

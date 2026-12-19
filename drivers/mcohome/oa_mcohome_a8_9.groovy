@@ -21,9 +21,6 @@ metadata {
 
 def updated() { restoreMcohomeMotionTimeout() }
 
-// Service attributes (counters, report timestamps) publish at most once per minute; state stays exact.
-private Integer diagnosticServiceEventIntervalSeconds() { 60 }
-
 // Listening/FLiRS node: consecutive switch/refresh timeouts mark it offline and block further commands.
 private boolean diagnosticHealthTracking() { true }
 

@@ -25,6 +25,11 @@ SPDX-License-Identifier: Apache-2.0
 | `packageManifest.json`, `repository.json` | Hubitat Package Manager metadata |
 | `docs/` | This site and the requirements |
 
+The traceability generator produces the system matrix and a separate matrix
+for every driver and library. The component matrices use explicit evidence
+cases, not inherited readiness from a shared dependency or the system
+requirement status. Both generated outputs are checked for drift.
+
 ## Components
 
 ```mermaid

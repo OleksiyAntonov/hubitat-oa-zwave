@@ -70,6 +70,13 @@ before you finish:
    `docs/requirements/writing.md`. `docs/requirements/traceability.md` is
    generated: run `make traceability`, never edit it. Tables omit Owner.
    Release runs `--require-verified`: every requirement must be `Verified`.
+   Promote applicable cases and fully satisfied requirements to `Verified`
+   in the same change that records sufficient current evidence from normal
+   testing, inspection, or logs; never wait for a dedicated test session.
+   Record scope and evidence in `docs/requirements/component-evidence.md`,
+   with at least one case per driver/library. Stub tests prove only their
+   tested code paths, not hub or device behavior. Keep component matrices
+   generated, and require both matrices to be current in traceability checks.
 6. **Licensing.** Every file carries the SPDX header naming Oleksiy Antonov
    and `Apache-2.0`; Groovy and JSON files are covered by `REUSE.toml` so
    that hub code stays unchanged. Never copy code from unlicensed or
@@ -97,8 +104,17 @@ before you finish:
 11. **Releases (NFR-MNT-002).** Dispatch `release.yml` manually from the
     latest `v<version>` tag on `main`. It runs `make check`, publishes both
     bundle ZIPs as release assets and then deploys Pages, which serves
-    `packageManifest.json` to HPM. PRs and branch builds never deploy.
+    `packageManifest.json` to HPM. PRs never deploy. Before the first
+    published release, only a `dev` push may deploy the development preview:
+    the commit hook must build from staged inputs, the workflow must reject
+    stale output without cloud-building it, and the preview must omit both
+    HPM manifests. Never deploy a preview over a published release.
 12. **Documentation.** Write MyST Markdown. `make docs` must build without
     warnings. Keep `README.md` compact with links to the site; details belong
     in `docs/user-guide.md` and `docs/drivers.md`. New pages go into a
     toctree in `docs/index.md`.
+13. **Parameter UI planning.** Keep `docs/parameter-ui.md` aligned with each
+    product driver's read/write profile. Separate planned named controls,
+    raw-only observations, and unresolved or excluded IDs. A proposal never
+    expands write access. Keep raw reported values accessible when introducing
+    named controls and assess the event cost before adding publications.

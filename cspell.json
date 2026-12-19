@@ -43,6 +43,7 @@
     "autobuild",
     "capsys",
     "checkpointed",
+    "copyfile",
     "creativecommons",
     "dataclasses",
     "ddrv",
@@ -55,6 +56,7 @@
     "encap",
     "fgdw",
     "fgwpe",
+    "fgwpf",
     "fibaro",
     "fromdocname",
     "frontmatter",
@@ -81,6 +83,7 @@
     "prio",
     "pycache",
     "pydocstyle",
+    "pyproject",
     "pytest",
     "pythonpath",
     "qubino",
@@ -111,6 +114,7 @@
     "waivable",
     "wallmote",
     "zmnhb",
+    "zmnhbd",
     "zmnhyd",
     "zwave"
   ]

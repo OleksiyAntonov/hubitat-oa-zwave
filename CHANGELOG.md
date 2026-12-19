@@ -14,8 +14,25 @@ package uses [Semantic Versioning](https://semver.org/). See
 
 ### Added
 
+- Development docs are built locally at commit time on `dev` and deployed
+  from the static archive on push, without publishing HPM manifests.
+
+- A standalone Full Power switch child for the Aeotec ZWA021 radiator
+  thermostat, with state following confirmed mode reports.
 - Z-Wave drivers, shared libraries and the `oa@queryscheduler` app, moved from
   the maintainer's private repository.
 - Hubitat bundles `oa-zwave` and `oa-zwave-diagnostics`, built in CI and
   installed by Hubitat Package Manager.
 - Requirements, traceability matrix and documentation site.
+
+### Changed
+
+- All drivers publish the diagnostic service attributes (`lastMessageAt`,
+  `lastReportAt`, `lastReportType`, `reportReceivedAt`, `diagnosticCounters`)
+  at most once per minute to reduce hub load; exact values remain in state.
+  The per-driver `diagnosticServiceEventIntervalSeconds()` hook is removed.
+
+### Fixed
+
+- `oa@aeotec-radiator-thermostat` keeps `thermostatSetpoint` in line with the
+  reported mode and setpoint instead of the hub's cached previous value.

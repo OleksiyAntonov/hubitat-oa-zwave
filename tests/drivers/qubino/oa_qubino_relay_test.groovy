@@ -25,14 +25,14 @@ def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_de
     def children = [:], created = []
     def makeChild = { int ep, Integer endpointData ->
         def data = endpointData == null ? [:] : [endpoint:endpointData.toString()]
-        [id:314 + ep, deviceNetworkId:"4C-${ep}".toString(), data:data,
+        [id:7200 + ep, deviceNetworkId:"D1-${ep}".toString(), data:data,
          getDataValue:{ key -> data[key] }, updateDataValue:{ key, value -> data[key] = value },
          parse:{ events -> childEvents[ep].addAll(events) }]
     }
     if (dual) {
-        driver.binding.device.deviceNetworkId = '4C'
-        driver.binding.device.displayName = 'UG-Hobbyraum-D'
-        [1,2].each { ep -> children["4C-${ep}".toString()] = makeChild(ep,ep) }
+        driver.binding.device.deviceNetworkId = 'D1'
+        driver.binding.device.displayName = 'Test Relay'
+        [1,2].each { ep -> children["D1-${ep}".toString()] = makeChild(ep,ep) }
         driver.metaClass.getChildDevice = { String dni -> children[dni] }
         driver.metaClass.addChildDevice = { String ns, String type, String dni, Map props ->
             created << [ns:ns,type:type,dni:dni] + props
@@ -99,14 +99,14 @@ def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_de
     h.calls.clear()
     if (dual) {
         assert h.capabilities.containsAll(['Switch','PowerMeter','EnergyMeter'])
-        children.remove('4C-2')
-        children['4C-1'].data.remove('endpoint')
+        children.remove('D1-2')
+        children['D1-1'].data.remove('endpoint')
         driver.updated()
-        assert children['4C-1'].data.endpoint == '1'
-        assert created == [[ns:'hubitat',type:'Generic Component Metering Switch',dni:'4C-2',
-            name:'UG-Hobbyraum-D-Q2',label:'UG-Hobbyraum-D-Q2',isComponent:false]]
-        assert children['4C-2'].data.endpoint == '2'
-        children['4C-2'].id = 316
+        assert children['D1-1'].data.endpoint == '1'
+        assert created == [[ns:'hubitat',type:'Generic Component Metering Switch',dni:'D1-2',
+            name:'Test Relay-Q2',label:'Test Relay-Q2',isComponent:false]]
+        assert children['D1-2'].data.endpoint == '2'
+        children['D1-2'].id = 7202
         driver.updated()
         assert created.size() == 1
         assert h.events.findAll { it.name == 'totalPowerStatus' }.last().value.contains('missing endpoints [1, 2]')
@@ -224,31 +224,31 @@ def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_de
         driver.parse('{"cc":32,"cmd":3,"ep":1,"values":[{"commandClass":32,"endpoint":1,"property":"currentValue","newValue":0}]}')
         assert h.events.findAll { it.name == 'relay1Switch' }.last().value == 'off'
         h.calls.clear()
-        driver.componentOn(children['4C-1'])
+        driver.componentOn(children['D1-1'])
         assert h.hubCommands.last().commands.size() == 2
         assert h.calls.findAll { it.name == 'encap' }.every { it.args.destinationEndPoint == 1 }
         h.calls.clear()
-        driver.componentOff(children['4C-2'])
+        driver.componentOff(children['D1-2'])
         assert h.hubCommands.last().commands.size() == 2
         assert h.calls.findAll { it.name == 'encap' }.every { it.args.destinationEndPoint == 2 }
         int sent = h.hubCommands.size()
-        driver.componentOn([id:999,deviceNetworkId:'4C-2'])
-        driver.componentOn([deviceNetworkId:'4C-2'])
+        driver.componentOn([id:999,deviceNetworkId:'D1-2'])
+        driver.componentOn([deviceNetworkId:'D1-2'])
         assert h.hubCommands.size() == sent
         h.calls.clear()
-        driver.componentRefresh(children['4C-1'])
+        driver.componentRefresh(children['D1-1'])
         assert h.hubCommands.last().commands.size() == 3
         assert h.calls.findAll { it.name == 'encap' }.every { it.args.destinationEndPoint == 1 }
-        driver.componentRefresh(children['4C-2'])
+        driver.componentRefresh(children['D1-2'])
         assert h.hubCommands.size() == sent + 1
         driver.diagnosticRefreshTimeout()
-        def child = children['4C-2']
+        def child = children['D1-2']
         child.getDataValue = { key -> key == 'endpoint' ? '1' : null }
         driver.componentOn(child)
         assert h.hubCommands.size() == sent + 1
         child.getDataValue = { key -> key == 'endpoint' ? '2' : null }
         int previousChildEvents = childEvents[2].size()
-        children.remove('4C-2')
+        children.remove('D1-2')
         endpointReport(2,meter(2,4))
         assert h.events.findAll { it.name == 'diagnosticLastIssue' }.last().value.contains('Missing or mismatched existing child')
         assert childEvents[2].size() == previousChildEvents

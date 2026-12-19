@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 Oleksiy Antonov
+# SPDX-License-Identifier: Apache-2.0
+name: Deploy development docs
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+# Do not race an approved release for the same Pages site.
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check if a release already owns the site
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts \
+            --limit 1 --json tagName --jq 'length')
+          echo "releases=$count" >> "$GITHUB_OUTPUT"
+          if [[ "$count" != 0 ]]; then
+            echo "::notice::Skipping development preview because a release owns this Pages site."
+          fi
+      - uses: actions/checkout@v7.0.1
+        if: steps.site.outputs.releases == '0'
+        with:
+          persist-credentials: false
+      - name: Verify and unpack locally built HTML
+        if: steps.site.outputs.releases == '0'
+        run: |
+          archive=pages/dev-preview.tar.gz
+          if [[ ! -f "$archive" ]]; then
+            echo "::error::Missing preview. Install the local commit hook and commit on dev."
+            exit 1
+          fi
+          mkdir -p build/pages-preview
+          tar -xzf "$archive" -C build/pages-preview
+          git rev-parse HEAD:docs HEAD:packageManifest.json HEAD:repository.json \
+            HEAD:pyproject.toml HEAD:uv.lock |
+            diff - build/pages-preview/preview-source.txt
+          rm build/pages-preview/preview-source.txt
+          test -f build/pages-preview/index.html
+          test ! -e build/pages-preview/packageManifest.json
+          test ! -e build/pages-preview/repository.json
+      - uses: actions/upload-pages-artifact@v5.0.0
+        if: steps.site.outputs.releases == '0'
+        with:
+          path: build/pages-preview
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment
+        if: steps.site.outputs.releases == '0'
