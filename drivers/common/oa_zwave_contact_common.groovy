@@ -191,9 +191,9 @@ private void requestContactBatteryIfStale() {
         !contactBatteryTimestampIsStale(state.contactBatteryRequestedAt, timestamp, interval)) return
 
     String command = zwave.batteryV1.batteryGet().format()
-    sendHubCommand(new hubitat.device.HubAction(
-        zwaveSecureEncap(command), hubitat.device.Protocol.ZWAVE))
-    state.contactBatteryRequestedAt = timestamp
+    if (diagnosticSendZwave { new hubitat.device.HubAction(zwaveSecureEncap(command), hubitat.device.Protocol.ZWAVE) }) {
+        state.contactBatteryRequestedAt = timestamp
+    }
 }
 
 private boolean contactBatteryTimestampIsStale(value, long timestamp, long interval) {

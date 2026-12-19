@@ -260,7 +260,11 @@ def motionRecoveryCheck() {
     state.motionRecoveryPending = now() + 30000L
     motionRecoveryStatus('Requested: motion only; waiting for a real report, not assuming inactive.')
     runIn(30, 'motionRecoveryTimeout')
-    sendHubCommand(new hubitat.device.HubAction(zwaveSecureEncap(motionGetCommand()), hubitat.device.Protocol.ZWAVE))
+    if (!diagnosticSendZwave { new hubitat.device.HubAction(zwaveSecureEncap(motionGetCommand()), hubitat.device.Protocol.ZWAVE) }) {
+        state.remove('motionRecoveryPending')
+        unschedule('motionRecoveryTimeout')
+        motionRecoveryStatus('Not sent: Hubitat rejected the Z-Wave command; last-known state retained, nothing retried.', true)
+    }
 }
 
 def motionRecoveryTimeout() {

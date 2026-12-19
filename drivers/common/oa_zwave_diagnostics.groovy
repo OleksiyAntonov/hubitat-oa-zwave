@@ -375,10 +375,40 @@ private void diagnosticHealthSendProbe(String reason) {
     } finally {
         state.remove('diagnosticHealthProbe')
     }
-    if (commands) {
+    if (commands && diagnosticSendZwave('refresh') { new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE) }) {
         log.info "${reason} health probe: read-only Refresh sent to an offline-marked node."
-        sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
     }
+}
+
+// Hubitat throws IllegalStateException ("Z-Wave is unavailable") while its Z-Wave stack starts or
+// restarts (for example after a hub reboot or driver update). Such a command never reached the radio,
+// so the given pending operation ends as Not sent instead of timing out, the node health timeout counter
+// is unchanged and nothing is retried. Returns true only when Hubitat accepted the command.
+private boolean diagnosticSendZwave(String operation = null, Closure build) {
+    try {
+        def action = build()
+        if (action == null) return false
+        sendHubCommand(action)
+        return true
+    } catch (IllegalStateException error) {
+        diagnosticSendRejected(operation, error.message)
+        return false
+    }
+}
+
+private void diagnosticSendRejected(String operation, String reason) {
+    String message = "Not sent: Hubitat rejected the Z-Wave command (${reason ?: 'no reason given'}), " +
+        'for example while its Z-Wave stack restarts; node health unchanged, nothing retried.'
+    def requests = state.diagnosticRequests ?: [:]
+    def request = operation ? requests.remove(operation) : null
+    if (request) {
+        state.diagnosticRequests = requests
+        def fields = diagnosticOperation(operation)
+        unschedule(fields.handler)
+        diagnosticRequestStatus(operation, message, request.pollId, null, true)
+        sendEvent(name: fields.finished, value: diagnosticTimestamp())
+    }
+    diagnosticIssue('notSent', message)
 }
 
 // Hubitat can drop Z-Wave replies for minutes after a restart (observed through 2026-12-09:
@@ -535,7 +565,11 @@ private void diagnosticCompleteParameterPrerequisite(Map pending, Number value) 
         return
     }
     def commands = diagnosticStartParameterWrite(pending.parameter,pending.size,pending.value)
-    sendHubCommand(new hubitat.device.HubMultiAction(delayBetween(commands,3000),hubitat.device.Protocol.ZWAVE))
+    if (!diagnosticSendZwave { new hubitat.device.HubMultiAction(delayBetween(commands,3000),hubitat.device.Protocol.ZWAVE) }) {
+        state.remove('parameterWritePending')
+        unschedule('parameterWriteTimeout')
+        sendEvent(name:'parameterWriteStatus',value:"Parameter ${pending.parameter} not written: Hubitat rejected the Z-Wave command; nothing retried.")
+    }
 }
 
 def parameterWriteTimeout() {

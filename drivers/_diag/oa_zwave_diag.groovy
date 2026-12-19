@@ -237,7 +237,7 @@ private void refreshSupportedSensors(int commandClass, List types) {
             zwave.sensorBinaryV2.sensorBinaryGet(sensorType: type)
         zwaveSecureEncap(request.getJsonCMD(commandClass, 'get', [type], commandClass == 0x31 ? 0x05 : 0x03))
   }
-  sendHubCommand(new hubitat.device.HubMultiAction(delayBetween(commands, 1000), hubitat.device.Protocol.ZWAVE))
+  diagnosticSendZwave { new hubitat.device.HubMultiAction(delayBetween(commands, 1000), hubitat.device.Protocol.ZWAVE) }
 }
 
 private void refreshSupportedColors(List components) {
@@ -255,8 +255,9 @@ private void refreshSupportedColors(List components) {
     log.warn 'System refresh: the device reports no supported RGB or white channels.'
     return
   }
-  sendHubCommand(new hubitat.device.HubMultiAction(
-        delayBetween(colorGetCommands(selected), 1000), hubitat.device.Protocol.ZWAVE))
+  diagnosticSendZwave {
+    new hubitat.device.HubMultiAction(delayBetween(colorGetCommands(selected), 1000), hubitat.device.Protocol.ZWAVE)
+  }
 }
 
 def getGroupInformation(Number groupNumber) {
@@ -344,7 +345,7 @@ private void requestReportedAssociationGroups(Map request, Map message, Number c
         zwaveSecureEncap(groupRequest.getJsonCMD(0x85, 'getGroup', [group], 0x03))
   }
   log.info "Associations report: requesting groups 1 through ${total}; missing responses are unknown."
-  sendHubCommand(new hubitat.device.HubMultiAction(delayBetween(commands, 1000), hubitat.device.Protocol.ZWAVE))
+  diagnosticSendZwave { new hubitat.device.HubMultiAction(delayBetween(commands, 1000), hubitat.device.Protocol.ZWAVE) }
 }
 
 def getVersionInfo() {

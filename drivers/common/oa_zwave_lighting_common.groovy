@@ -53,7 +53,7 @@ def productInitialize() {
 
 def lightingStartupRefresh() {
     def commands = refresh()
-    if (commands) sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
+    if (commands) diagnosticSendZwave('refresh') { new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE) }
 }
 
 private void publishLightingCatalogs() {

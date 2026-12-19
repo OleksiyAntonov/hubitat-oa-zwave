@@ -37,7 +37,7 @@ def productInitialize() {
 
 def steinelStartupRefresh() {
     def commands = refresh()
-    if (commands) sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
+    if (commands) diagnosticSendZwave('refresh') { new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE) }
 }
 
 // The lamp can stop sending its own motion and illuminance reports while still answering Gets.
@@ -84,11 +84,11 @@ def schedulerPoll(seconds, String pollId = null) {
     if (!diagnosticStartRequest('refresh',expected,sensorProfile().refreshTimeout,pollId)) return
     List commands = (levelDue ? [zwave.switchMultilevelV2.switchMultilevelGet().format()] : []) +
         (luxDue ? [illuminanceGetWithScale()] : [])
-    if (commands.size() == 1) {
-        sendHubCommand(new hubitat.device.HubAction(zwaveSecureEncap(commands[0]),hubitat.device.Protocol.ZWAVE))
-    } else {
-        sendHubCommand(new hubitat.device.HubMultiAction(delayBetween(commands.collect { zwaveSecureEncap(it) },1000),
-            hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave('refresh') {
+        commands.size() == 1 ?
+            new hubitat.device.HubAction(zwaveSecureEncap(commands[0]),hubitat.device.Protocol.ZWAVE) :
+            new hubitat.device.HubMultiAction(delayBetween(commands.collect { zwaveSecureEncap(it) },1000),
+                hubitat.device.Protocol.ZWAVE)
     }
 }
 
@@ -404,8 +404,10 @@ private void steinelScheduleConfirm(Map message) {
 def steinelConfirmLevel() {
     if (!matchingSensorDevice()) return
     diagnosticDebug 'Confirming Multilevel Switch state after transition.'
-    sendHubCommand(new hubitat.device.HubAction(zwaveSecureEncap(zwave.switchMultilevelV2.switchMultilevelGet().format()),
-        hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave {
+        new hubitat.device.HubAction(zwaveSecureEncap(zwave.switchMultilevelV2.switchMultilevelGet().format()),
+            hubitat.device.Protocol.ZWAVE)
+    }
 }
 
 private void steinelJsonContext(Map message,Map entry,boolean request) {

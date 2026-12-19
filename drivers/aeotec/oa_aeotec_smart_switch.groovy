@@ -197,10 +197,7 @@ def zwaveEvent(hubitat.zwave.commands.supervisionv1.SupervisionGet command) {
         status: result == true ? 0xFF : (result == false ? 0x02 : 0x00),
         duration: 0
     ).format()
-    sendHubCommand(new hubitat.device.HubAction(
-        zwaveSecureEncap(report),
-        hubitat.device.Protocol.ZWAVE
-    ))
+    diagnosticSendZwave { new hubitat.device.HubAction(zwaveSecureEncap(report), hubitat.device.Protocol.ZWAVE) }
 }
 
 def zwaveEvent(hubitat.zwave.commands.basicv1.BasicReport command) {

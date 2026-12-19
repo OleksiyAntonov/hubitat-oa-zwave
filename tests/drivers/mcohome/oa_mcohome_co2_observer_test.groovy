@@ -234,6 +234,35 @@ assert polled().isEmpty() && !h.jobs.containsKey('mcohomePoll')
 ids.MSR = '015F-0902-5102'
 driver.initialize()
 assert h.jobs.mcohomePoll == 100
+// Hubitat rejects sends while its Z-Wave stack restarts: each poll ends as Not sent without a timeout,
+// due times are kept, nothing is retried and repeated rejections never mark the node offline.
+driver.metaClass.sendHubCommand = { command -> throw new IllegalStateException('Z-Wave is unavailable') }
+Map dueBefore = new LinkedHashMap(h.state.mcohomePollDue)
+h.state.remove('schedulerLeaseUntil')
+def healthBefore = new LinkedHashMap(h.state.diagnosticHealth ?: [status:'online', timeouts:0])
+long rejectedAt = clock
+(1..6).each { n ->
+    clock = rejectedAt + n * 100000L
+    driver.mcohomePoll()
+    assert h.events.findAll { it.name == 'refreshStatus' }.last().value.startsWith('Not sent: Hubitat rejected the Z-Wave command (Z-Wave is unavailable)')
+    assert !h.state.diagnosticRequests?.refresh && !h.jobs.containsKey('diagnosticRefreshTimeout')
+    assert h.jobs.mcohomePoll == 100
+}
+assert h.state.mcohomePollDue == dueBefore
+assert (h.state.diagnosticHealth ?: [status:'online', timeouts:0]) == healthBefore && healthBefore.status != 'offline'
+assert h.state.diagnosticCounters.notSent >= 1
+clock += 100000L
+driver.schedulerPollTracked(300, 'co2-rejected')
+def rejected = h.events.findAll { it.name == 'refreshStatus' }.last()
+assert rejected.value.startsWith('Not sent:') && rejected.data?.schedulerPollId == 'co2-rejected' && rejected.isStateChange
+assert h.state.mcohomePollDue == dueBefore
+h.state.remove('schedulerLeaseUntil')
+driver.metaClass.sendHubCommand = { command -> h.hubCommands << command }
+polled()
+clock += 100000L
+driver.mcohomePoll()
+assert polled() == [0x11,5,1] && h.events.findAll { it.name == 'refreshStatus' }.last().value.startsWith('Requested:')
+reply([0x11,5,1])
 driver.metaClass.now = { -> t0 }
 // The fixed fixture clock keeps all reports inside one minute: service attributes are not republished.
 h.events.clear()

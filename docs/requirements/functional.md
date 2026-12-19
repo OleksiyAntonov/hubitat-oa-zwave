@@ -27,6 +27,7 @@ requirements per driver.
 | FR-LIB-002 | `oa.zwaveDiagnostics` shall implement the common diagnostic commands, the parameter and association guards and the bounded manual request tracking used by every driver. | One implementation of the safety-relevant guards. | High | T | Verified | STK-002, STK-003 |
 | FR-LIB-003 | `oa.zwaveVersionDiagnostics` and `oa.zwaveWakeUpDiagnostics` shall request Version and Wake-Up information only on an explicit manual command and report missing responses as unknown. | On-demand investigation without background traffic. | Medium | T | Verified | STK-003 |
 | FR-LIB-004 | The family libraries (`zwaveSensorCommon`, `zwaveContactCommon`, `zwaveButtonCommon`, `zwaveLightingCommon`, `zwavePowerCommon`, `aeotecMotionCommon`, `qubinoRelayCommon`, `shellyPowerCommon`) shall validate the exact device identity, decode only documented reports within model-scoped units and bounds, and leave undocumented or out-of-range values unknown. | Accurate state without guesses. | High | T | Verified | STK-001 |
+| FR-LIB-005 | When Hubitat rejects a driver-initiated Z-Wave send with `IllegalStateException` (for example "Z-Wave is unavailable" while its Z-Wave stack restarts), `oa.zwaveDiagnostics` shall end the pending request as `Not sent` without a timeout, leave node health and its timeout counter unchanged, keep polling due times and send no retry. | A command that never reached the radio is not evidence of an unresponsive node. | High | T | Implemented | STK-001, STK-004 |
 
 ## Drivers
 
@@ -64,6 +65,7 @@ requirements per driver.
 | FR-LIB-002 | `drivers/common/oa_zwave_diagnostics.groovy` | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-LIB-003 | `drivers/common/oa_zwave_version_diagnostics.groovy`, `drivers/common/oa_zwave_wake_up_diagnostics.groovy` | `tests/drivers/common/zwave_version_diagnostics_test.groovy` (shared contract used by the driver tests), `tests/drivers/abus/oa_abus_smoke_test.groovy` |
 | FR-LIB-004 | `drivers/common/*_common.groovy`, `drivers/aeotec/oa_aeotec_motion_common.groovy`, `drivers/qubino/oa_qubino_relay_common.groovy`, `drivers/shelly/oa_shelly_power_common.groovy` | Groovy driver tests under `tests/drivers/` |
+| FR-LIB-005 | `diagnosticSendZwave` in `drivers/common/oa_zwave_diagnostics.groovy`, all driver-initiated sends | `tests/drivers/mcohome/oa_mcohome_co2_observer_test.groovy` |
 | FR-DRV-001 | Product drivers under `drivers/` | Groovy driver tests under `tests/drivers/` |
 | FR-DRV-002 | `oa.zwaveDiagnostics` command surface | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-DRV-003 | `oa.zwaveDiagnostics` Read All | `tests/drivers/common/zwave_diagnostics_test.groovy`, `tests/drivers/fibaro/oa_fibaro_smart_plug_test.groovy` |

@@ -245,6 +245,16 @@ Install/update this library in Hubitat Libraries code before the version
 library and dependent drivers; motion drivers also need `oa.aeotecMotionCommon`,
 and Shelly drivers retain `oa.shellyPowerCommon`. No installation, preference
 save or logging command may query/configure a device.
+Every driver-initiated send (scheduled poll, health probe, follow-up read,
+parameter write, Supervision Report) MUST use
+`diagnosticSendZwave(operation) { action }`, never `sendHubCommand` directly.
+Build the action inside the closure. Hubitat throws `IllegalStateException`
+("Z-Wave is unavailable") while its Z-Wave stack restarts; the wrapper then
+ends the named pending request as `Not sent`, cancels its timeout and returns
+`false`. Update request bookkeeping (due times, requested-at stamps) only
+after a `true` result. A rejected send is never a timeout: node health and its
+timeout counter stay unchanged, and nothing is retried. Frames returned from
+command methods are sent by Hubitat itself and cannot be intercepted.
 Sensor, lamp and Qubino drivers additionally include `oa.zwaveSensorCommon` from
 `drivers/common/oa_zwave_sensor_common.groovy`. Install it after the diagnostic
 and version libraries, before `oa.aeotecMotionCommon` and sensor shells.
@@ -631,7 +641,7 @@ choosing the inner class's decoder version; CRC16 has no
 leading report fields does not establish a 1001 device's installed CC version.
 Reject non-finite measurements. Refresh explicitly requests sensor watts as
 well as the version-aware meter reads. If it first needs Meter CC version,
-dispatch the secure Meter Gets explicitly with `sendHubCommand` only once,
+dispatch the secure Meter Gets explicitly with `diagnosticSendZwave` only once,
 while that Refresh is still waiting and the version is supported. A version
 report outside that wait may update the capability cache but must not issue
 Meter Gets. Do not depend on returning the follow-up frames from `parse()`.

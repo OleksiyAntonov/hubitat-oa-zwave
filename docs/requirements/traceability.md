@@ -22,21 +22,21 @@ and run `make traceability`.
 
 | Document | Requirements | Verified | Implemented | Open | Other |
 | --- | --- | --- | --- | --- | --- |
-| [Functional](functional.md) | 17 | 15 | 2 | 0 | 0 |
+| [Functional](functional.md) | 18 | 15 | 3 | 0 | 0 |
 | [Safety](safety.md) | 7 | 7 | 0 | 0 | 0 |
 | [Security](security.md) | 4 | 4 | 0 | 0 | 0 |
 | [Non-functional](non-functional.md) | 10 | 9 | 1 | 0 | 0 |
 | [Legal](legal.md) | 3 | 3 | 0 | 0 | 0 |
-| **Total** | **41** | **38** | **3** | **0** | **0** |
+| **Total** | **42** | **38** | **4** | **0** | **0** |
 
 ## Stakeholder needs coverage
 
 | Need | Statement | Refined by |
 | --- | --- | --- |
-| STK-001 | As a Hubitat user I want local drivers that report my Z-Wave devices' state accurately and never invent values. | FR-LIB-004, FR-DRV-001, FR-DRV-003, FR-DRV-004, FR-DRV-007, SR-007, NFR-PRF-001, NFR-SEC-001 |
+| STK-001 | As a Hubitat user I want local drivers that report my Z-Wave devices' state accurately and never invent values. | FR-LIB-004, FR-LIB-005, FR-DRV-001, FR-DRV-003, FR-DRV-004, FR-DRV-007, SR-007, NFR-PRF-001, NFR-SEC-001 |
 | STK-002 | As a user I want device configuration, associations and controller state to change only when I deliberately perform the change myself. | FR-LIB-002, FR-DRV-001, SR-001, SR-002, SR-003, SR-004, SR-005, SR-006, NFR-SEC-002 |
 | STK-003 | As a user I want on-demand diagnostics (versions, parameters, associations, wake-up, hub Z-Wave log) to investigate a device. | FR-LIB-002, FR-LIB-003, FR-DRV-002, FR-DRV-003, FR-DRV-006, SR-004, NFR-SEC-001 |
-| STK-004 | As a user I want read-only refresh queries of several devices to be serialised so that they do not flood the Z-Wave mesh. | FR-DRV-005, FR-APP-001, FR-APP-002, SR-005 |
+| STK-004 | As a user I want read-only refresh queries of several devices to be serialised so that they do not flood the Z-Wave mesh. | FR-LIB-005, FR-DRV-005, FR-APP-001, FR-APP-002, SR-005 |
 | STK-005 | As a user I want to install and update the whole package with Hubitat Package Manager or as a Hubitat bundle. | FR-LIB-001, FR-PKG-001, FR-PKG-002, FR-PKG-003, FR-PKG-004, NFR-CMP-001, NFR-CMP-002, NFR-DOC-001, NFR-DOC-002 |
 | STK-006 | As the maintainer I want versioned, documented and traceable releases with automated checks. | FR-PKG-002, NFR-DOC-002, NFR-DOC-003, NFR-DOC-004, NFR-MNT-001, NFR-MNT-002, NFR-MNT-003, NFR-SEC-003, NFR-SEC-004 |
 | STK-007 | As the maintainer I want to be legally safe: clear license, no copied third-party code, no warranty. | NFR-LEG-001, NFR-LEG-002, NFR-LEG-003 |
@@ -49,6 +49,7 @@ and run `make traceability`.
 | FR-LIB-002 | [Functional](functional.md) | STK-002, STK-003 | Verified | `drivers/common/oa_zwave_diagnostics.groovy` | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-LIB-003 | [Functional](functional.md) | STK-003 | Verified | `drivers/common/oa_zwave_version_diagnostics.groovy`, `drivers/common/oa_zwave_wake_up_diagnostics.groovy` | `tests/drivers/common/zwave_version_diagnostics_test.groovy` (shared contract used by the driver tests), `tests/drivers/abus/oa_abus_smoke_test.groovy` |
 | FR-LIB-004 | [Functional](functional.md) | STK-001 | Verified | `drivers/common/*_common.groovy`, `drivers/aeotec/oa_aeotec_motion_common.groovy`, `drivers/qubino/oa_qubino_relay_common.groovy`, `drivers/shelly/oa_shelly_power_common.groovy` | Groovy driver tests under `tests/drivers/` |
+| FR-LIB-005 | [Functional](functional.md) | STK-001, STK-004 | Implemented | `diagnosticSendZwave` in `drivers/common/oa_zwave_diagnostics.groovy`, all driver-initiated sends | `tests/drivers/mcohome/oa_mcohome_co2_observer_test.groovy` |
 | FR-DRV-001 | [Functional](functional.md) | STK-001, STK-002 | Verified | Product drivers under `drivers/` | Groovy driver tests under `tests/drivers/` |
 | FR-DRV-002 | [Functional](functional.md) | STK-003 | Verified | `oa.zwaveDiagnostics` command surface | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-DRV-003 | [Functional](functional.md) | STK-001, STK-003 | Verified | `oa.zwaveDiagnostics` Read All | `tests/drivers/common/zwave_diagnostics_test.groovy`, `tests/drivers/fibaro/oa_fibaro_smart_plug_test.groovy` |

@@ -120,8 +120,10 @@ private void wakeUpIntervalVerifyOnWake() {
     state.remove('diagnosticWakeUpUpdates')
     log.info "Wake-Up: reading the stored interval while the node is awake (${unconfirmed != null ? "unconfirmed request ${unconfirmed} s" : 'interval unknown'}; attempt ${attempts + 1}/${maxAttempts}). Read-only; nothing is written."
     def request = zwave.wakeUpV2.wakeUpIntervalGet()
-    sendHubCommand(new hubitat.device.HubAction(zwaveSecureEncap(request.getJsonCMD(0x84, 'getInterval', [], 0x06)),
-        hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave('wakeUpInterval') {
+        new hubitat.device.HubAction(zwaveSecureEncap(request.getJsonCMD(0x84, 'getInterval', [], 0x06)),
+            hubitat.device.Protocol.ZWAVE)
+    }
 }
 
 private boolean parseWakeUpDiagnostics(String description) {

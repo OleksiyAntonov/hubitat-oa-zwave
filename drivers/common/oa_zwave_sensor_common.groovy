@@ -230,7 +230,7 @@ def zwaveEvent(hubitat.zwave.commands.supervisionv1.SupervisionGet command) {
     if (!inner) diagnosticIssue('malformed', 'Supervision without a decodable inner command.')
     def response = zwave.supervisionV1.supervisionReport(sessionID: command.sessionID,
         reserved: 0, moreStatusUpdates: false, status: result == true ? 255 : (result == false ? 2 : 0), duration: 0)
-    sendHubCommand(new hubitat.device.HubAction(zwaveSecureEncap(response.format()), hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave { new hubitat.device.HubAction(zwaveSecureEncap(response.format()), hubitat.device.Protocol.ZWAVE) }
 }
 
 def zwaveEvent(hubitat.zwave.commands.sensormultilevelv5.SensorMultilevelReport command) {

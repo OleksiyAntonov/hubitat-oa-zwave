@@ -87,8 +87,7 @@ def devoloPoll() {
 private boolean devoloSendRefresh(String pollId = null) {
     def commands = devoloRefresh(pollId)
     if (!commands) return false
-    sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
-    return true
+    return diagnosticSendZwave('refresh') { new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE) }
 }
 
 private boolean devoloPollDue() {

@@ -268,8 +268,10 @@ void zwaveEvent(hubitat.zwave.commands.versionv1.VersionCommandClassReport comma
     requests.refresh.remove('awaitingMeterVersion')
     state.diagnosticRequests = requests
     if (!supported) return
-    def commands = delayBetween(meterReadCommands(meterVersion).collect { zwaveSecureEncap(it) }, 1000)
-    sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave('refresh') {
+        new hubitat.device.HubMultiAction(delayBetween(meterReadCommands(meterVersion).collect { zwaveSecureEncap(it) }, 1000),
+            hubitat.device.Protocol.ZWAVE)
+    }
 }
 
 def zwaveEvent(hubitat.zwave.commands.meterv1.MeterReport command) {

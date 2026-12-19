@@ -145,7 +145,7 @@ private void qubinoSendChildCommand(child,int value) {
     Integer endpoint = qubinoChildEndpoint(child)
     if (endpoint == null) return
     def commands = qubinoSwitchCommand(endpoint,value)
-    if (commands) sendHubCommand(new hubitat.device.HubMultiAction(commands,hubitat.device.Protocol.ZWAVE))
+    if (commands) diagnosticSendZwave('switch') { new hubitat.device.HubMultiAction(commands,hubitat.device.Protocol.ZWAVE) }
 }
 
 def componentOn(child) { qubinoSendChildCommand(child,255) }
@@ -156,8 +156,10 @@ def componentRefresh(child) {
     if (endpoint == null) return
     def expected = ["relay${endpoint}Switch","relay${endpoint}Power","relay${endpoint}Energy"].collect { it.toString() }
     if (!diagnosticStartRequest('refresh',expected,33)) return
-    def commands = qubinoRefreshCommands([endpoint]).collect { zwaveSecureEncap(it) }
-    sendHubCommand(new hubitat.device.HubMultiAction(delayBetween(commands,1000),hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave('refresh') {
+        new hubitat.device.HubMultiAction(delayBetween(qubinoRefreshCommands([endpoint]).collect { zwaveSecureEncap(it) },1000),
+            hubitat.device.Protocol.ZWAVE)
+    }
 }
 
 private void qubinoPublishChild(int endpoint,Map event) {
@@ -239,8 +241,10 @@ private void qubinoPollRelays(List endpoints) {
         return
     }
     log.info "Reading relay state, power and energy for endpoints ${endpoints}."
-    def commands = qubinoRefreshCommands(endpoints).collect { zwaveSecureEncap(it) }
-    sendHubCommand(new hubitat.device.HubMultiAction(delayBetween(commands,500),hubitat.device.Protocol.ZWAVE))
+    diagnosticSendZwave {
+        new hubitat.device.HubMultiAction(delayBetween(qubinoRefreshCommands(endpoints).collect { zwaveSecureEncap(it) },500),
+            hubitat.device.Protocol.ZWAVE)
+    }
 }
 
 // Called once per queued query by the oa@queryscheduler app: renews the lease and reads only the relays

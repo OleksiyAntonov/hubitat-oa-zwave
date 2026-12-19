@@ -34,5 +34,9 @@ package uses [Semantic Versioning](https://semver.org/). See
 
 ### Fixed
 
+- When Hubitat rejects a driver-initiated Z-Wave send (`IllegalStateException:
+  Z-Wave is unavailable`, for example during a hub restart or driver update),
+  the request ends as `Not sent` instead of timing out. Node health and
+  polling due times are unchanged, and nothing is retried.
 - `oa@aeotec-radiator-thermostat` keeps `thermostatSetpoint` in line with the
   reported mode and setpoint instead of the hub's cached previous value.

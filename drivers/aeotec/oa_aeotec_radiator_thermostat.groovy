@@ -111,7 +111,7 @@ private void thermostatSetChildMode(child, String mode) {
         return
     }
     def commands = setThermostatMode(mode)
-    if (commands) sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
+    if (commands) diagnosticSendZwave('switch') { new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE) }
 }
 
 def componentOn(child) { thermostatSetChildMode(child, 'full power') }

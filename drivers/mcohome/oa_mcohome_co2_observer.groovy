@@ -100,12 +100,15 @@ private String mcohomeSendDue(Map intervals, String pollId = null) {
     if (!plan.names) return 'none'
     if (state.diagnosticRequests?.refresh) return 'pending'
     if (!diagnosticStartRequest('refresh', plan.names, sensorProfile().refreshTimeout, pollId)) return 'blocked'
-    state.mcohomePollDue = plan.due
     Map measurements = mcohomePollingMeasurements()
-    def commands = delayBetween(plan.names.collect { name ->
-        zwaveSecureEncap(zwave.sensorMultilevelV5.sensorMultilevelGet(sensorType: measurements[name].type, scale: 0).format())
-    }, 1000)
-    sendHubCommand(new hubitat.device.HubMultiAction(commands, hubitat.device.Protocol.ZWAVE))
+    boolean sent = diagnosticSendZwave('refresh') {
+        new hubitat.device.HubMultiAction(delayBetween(plan.names.collect { name ->
+            zwaveSecureEncap(zwave.sensorMultilevelV5.sensorMultilevelGet(sensorType: measurements[name].type, scale: 0).format())
+        }, 1000), hubitat.device.Protocol.ZWAVE)
+    }
+    // A rejected send keeps the previous due times, so the next regular poll requests them again.
+    if (!sent) return 'notSent'
+    state.mcohomePollDue = plan.due
     return 'sent'
 }
 
@@ -119,7 +122,7 @@ def mcohomePoll() {
     // Schedule first so a pending or timed-out Refresh never ends the polling chain.
     runIn(fallback, 'mcohomePoll')
     if (schedulerLeaseActive()) return
-    if (mcohomeSendDue(intervals) in ['pending', 'blocked']) return
+    if (mcohomeSendDue(intervals) in ['pending', 'blocked', 'notSent']) return
     long earliest = (state.mcohomePollDue ?: [:]).values().collect { it as Long }.min()
     runIn((int) Math.max(5L, Math.ceil((earliest - now()) / 1000.0d) as long), 'mcohomePoll')
 }
