@@ -125,7 +125,7 @@ private void publishThermostatSupport() {
     values.each { name, value ->
         if (device.currentValue(name)?.toString() != value.toString()) {
             Map event = [name: name, value: value]
-            if (name in ['minSetpoint', 'maxSetpoint']) event.unit = 'C'
+            if (name in ['minSetpoint', 'maxSetpoint']) event.unit = '°C'
             sendEvent(event)
         }
     }
@@ -209,7 +209,7 @@ def setCoolingSetpoint(temperature) { thermostatUnsupported('Cooling setpoint') 
 def setSchedule(schedule) { log.warn 'Schedules refused: no device schedule support is implemented.' }
 
 private Boolean publishSensorMeasurement(type, scale, value) {
-    def sensors = [1: [name: 'temperature', units: [0: 'C', 1: 'F']]]
+    def sensors = [1: [name: 'temperature', units: [0: '°C', 1: '°F']]]
     return sensorMeasurement(sensors, type, scale, value)
 }
 
@@ -220,7 +220,7 @@ private void publishActiveSetpoint(Map published) {
     String source = mode == 'heat' ? 'heatingSetpoint' : (mode == 'energy save heat' ? 'energySaveHeatingSetpoint' : null)
     if (!source) return
     def value = published.containsKey(source) ? published[source] : device.currentValue(source, true)
-    if (value != null) sendEvent(name: 'thermostatSetpoint', value: value, unit: 'C')
+    if (value != null) sendEvent(name: 'thermostatSetpoint', value: value, unit: '°C')
 }
 
 private Boolean publishThermostatMode(value) {
@@ -256,7 +256,7 @@ private Boolean publishThermostatSetpoint(type, scale, value) {
         return false
     }
     def setpoint = thermostatNumber(value)
-    diagnosticPublish(name: name, value: setpoint, unit: 'C')
+    diagnosticPublish(name: name, value: setpoint, unit: '°C')
     publishActiveSetpoint([(name): setpoint])
     return true
 }

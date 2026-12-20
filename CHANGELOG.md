@@ -34,6 +34,9 @@ package uses [Semantic Versioning](https://semver.org/). See
 
 ### Fixed
 
+- The Aeotec ZWA021 radiator thermostat publishes its temperature and
+  setpoint units as `°C`/`°F` instead of `C`/`F`. Home Assistant showed the
+  `thermostatSetpoint` sensor with the unrecognised unit `C`.
 - When Hubitat rejects a driver-initiated Z-Wave send (`IllegalStateException:
   Z-Wave is unavailable`, for example during a hub restart or driver update),
   the request ends as `Not sent` instead of timing out. Node health and

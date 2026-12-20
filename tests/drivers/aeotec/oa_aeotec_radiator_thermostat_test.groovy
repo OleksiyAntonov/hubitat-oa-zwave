@@ -39,6 +39,7 @@ h.zwave.thermostatSetpointV2 = [thermostatSetpointGet: { Map args -> h.frame('se
 h.zwave.batteryV1 = [batteryGet: { -> h.frame('batteryGet', [:]) }]
 h.zwave.switchMultilevelV1 = [switchMultilevelGet: { -> h.frame('valveGet', [:]) }]
 def last = { name -> h.events.findAll { it.name == name }.with { it ? it.last().value : null } }
+def lastUnit = { name -> h.events.findAll { it.name == name }.with { it ? it.last().unit : null } }
 
 assert h.capabilities.containsAll(['Thermostat', 'ThermostatHeatingSetpoint', 'TemperatureMeasurement', 'Battery', 'Refresh'])
 assert h.commands.containsAll(['Energy Save Setpoint: Set', 'Mode: Energy Save Heat', 'Mode: Full Power'])
@@ -47,6 +48,7 @@ driver.updated()
 assert last('supportedThermostatModes') == '["off","heat","energy save heat","full power"]'
 assert last('supportedThermostatFanModes') == '[]'
 assert last('minSetpoint') == 8 && last('maxSetpoint') == 28
+assert lastUnit('minSetpoint') == '°C' && lastUnit('maxSetpoint') == '°C'
 assert h.calls.isEmpty()
 assert createdChildren == [[namespace: 'hubitat', type: 'Generic Component Switch', dni: 'ZWA021-full-power',
     name: 'Bathroom Thermostat - Full Power', label: 'Bathroom Thermostat - Full Power', isComponent: false]]
@@ -68,7 +70,7 @@ driver.parse('{"cc":67,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","
 assert last('refreshStatus').startsWith('Partial')
 driver.parse('{"cc":128,"cmd":3,"ep":0,"values":[{"request":{"methodName":"get","nodeId":143,"args":[]},"response":{"level":100,"isLow":false}}]}')
 assert last('refreshStatus').startsWith('Complete')
-assert last('temperature') == 17.35 && last('thermostatMode') == 'heat' && last('thermostatModeCode') == 1
+assert last('temperature') == 17.35 && lastUnit('temperature') == '°C' && last('thermostatMode') == 'heat' && last('thermostatModeCode') == 1
 assert last('heatingSetpoint') == 22 && last('energySaveHeatingSetpoint') == 18 && last('battery') == 100
 assert last('thermostatSetpoint') == 22
 assert last('thermostatOperatingState') == null
@@ -83,6 +85,8 @@ assert h.calls[0].args.setpointType == 1 && h.calls[0].args.scale == 0 && h.call
 assert h.calls[1].json == [0x43, 'get', [1], 0x03]
 driver.parse('{"cc":67,"cmd":3,"ep":0,"values":[{"commandClass":67,"endpoint":0,"property":"setpoint","propertyKey":1,"metadata":{"unit":"°C","ccSpecific":{"setpointType":1}},"newValue":21.5}]}')
 assert last('heatingSetpoint') == 21.5 && last('thermostatSetpoint') == 21.5
+// Home Assistant shows a bare 'C' verbatim for the thermostatSetpoint sensor.
+assert lastUnit('heatingSetpoint') == '°C' && lastUnit('thermostatSetpoint') == '°C'
 assert last('switchCommandStatus').startsWith('Complete')
 h.calls.clear()
 assert driver."Energy Save Setpoint: Set"(17) == ['secure setpointSet', 'secure setpointGet']
