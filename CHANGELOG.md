@@ -43,3 +43,7 @@ package uses [Semantic Versioning](https://semver.org/). See
   polling due times are unchanged, and nothing is retried.
 - `oa@aeotec-radiator-thermostat` keeps `thermostatSetpoint` in line with the
   reported mode and setpoint instead of the hub's cached previous value.
+- `oa@aeotec-multisensor-6` accepts the untyped Binary Sensor V1 motion report
+  that Hubitat forwards as property `Any` without `ccSpecific` metadata. It no
+  longer logs `Unsupported … property=Any` and `Unconfirmed` for its own
+  motion recovery read, and it no longer repeats that read every 10 minutes.

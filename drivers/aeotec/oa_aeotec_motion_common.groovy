@@ -352,8 +352,11 @@ private Boolean sensorSpecificJson(Map message, Map entry) {
         return publishMotionState(entry.newValue)
     }
     // Binary Sensor V1 is untyped; Z-Wave JS labels it "Any" (255). MultiSensor 6 has only motion.
-    if (motionProfile().generation == 6 && message.cc == 0x30 && message.cmd == 3 && specific instanceof Map &&
-        specific.sensorType == 255 && entry.newValue instanceof Boolean) {
+    // Hubitat's value updates for this report carry property "Any" without ccSpecific metadata.
+    if (motionProfile().generation == 6 && message.cc == 0x30 && message.cmd == 3 &&
+        entry.newValue instanceof Boolean &&
+        ((specific instanceof Map && specific.sensorType == 255) ||
+         (specific == null && entry.property == 'Any'))) {
         return publishMotionState(entry.newValue)
     }
     if (message.cc == 0x71 && message.cmd == 5 && entry.property == 'Home Security' &&

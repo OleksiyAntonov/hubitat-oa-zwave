@@ -310,7 +310,20 @@ def makeReport = { type, fields ->
         assert events.last() == [name: 'motion', value: 'active']
         driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Any","metadata":{"ccSpecific":{"sensorType":255}},"newValue":false}]}')
         assert events.last() == [name: 'motion', value: 'inactive']
+        // Hubitat forwards the V1 Get response without ccSpecific metadata.
+        int beforeBare = events.size()
+        binding.state.motionRecoveryPending = 1795200000000L + 30000L
+        driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Any","newValue":true}]}')
+        assert events.size() == beforeBare + 1 && events.last() == [name: 'motion', value: 'active']
+        assert !binding.state.containsKey('motionRecoveryPending')
+        int unsupportedBare = binding.state.diagnosticCounters?.unsupported ?: 0
+        driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Any","metadata":{"ccSpecific":{"sensorType":1}},"newValue":false}]}')
+        driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Any","newValue":1}]}')
+        driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Motion","newValue":false}]}')
+        assert events.last() == [name: 'motion', value: 'active']
+        assert (binding.state.diagnosticCounters?.unsupported ?: 0) == unsupportedBare + 3
     } else {
+        driver.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"commandClass":48,"endpoint":0,"property":"Any","newValue":true}]}')
         assert events.size() == before
     }
     before = events.size()
