@@ -81,7 +81,7 @@ jobs:
         with:
           name: bundles
           path: dist/
-      - uses: softprops/action-gh-release@v3.0.6
+      - uses: softprops/action-gh-release@v3.1.0
         with:
           files: |
             dist/oa-zwave.zip
