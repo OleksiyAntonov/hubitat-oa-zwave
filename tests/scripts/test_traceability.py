@@ -1,10 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Oleksiy Antonov
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for the traceability matrix generator (NFR-DOC-003)."""
+"""Tests for the component traceability matrix generator (NFR-DOC-003)."""
 
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 import shutil
 from types import SimpleNamespace
@@ -15,7 +14,7 @@ import pytest
 from docs._ext import reqlinks
 from scripts import traceability
 
-REQUIREMENTS = traceability.ROOT / traceability.REQUIREMENTS_DIR
+REQUIREMENTS = traceability.REQUIREMENTS_DIR
 
 
 @pytest.fixture
@@ -28,29 +27,6 @@ def req_dir(tmp_path: Path) -> Path:
 
 def test_committed_matrix_is_current() -> None:
     assert traceability.main(["--check"]) == 0
-
-
-def test_release_gate_rejects_pending_requirements_without_writing(
-    req_dir: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    legal = req_dir / "legal.md"
-    text = legal.read_text("utf-8")
-    row = next(line for line in text.splitlines() if line.startswith("| NFR-LEG-001 |"))
-    legal.write_text(text.replace(row, row.replace("| Verified |", "| Implemented |")), "utf-8")
-    matrix = req_dir / traceability.MATRIX_FILE
-    before = matrix.read_bytes()
-    assert traceability.main(["--require-verified", "--dir", str(req_dir)]) == 1
-    assert "NFR-LEG-001: Implemented" in capsys.readouterr().err
-    assert matrix.read_bytes() == before
-
-
-def test_release_gate_accepts_verified_requirements() -> None:
-    _, requirements = traceability.collect(REQUIREMENTS)
-    traceability.require_verified(
-        {key: replace(req, status="Verified") for key, req in requirements.items()}
-    )
-    with pytest.raises(traceability.TraceabilityError, match="required"):
-        traceability.require_verified({})
 
 
 def test_rationale_class_only_marks_requirement_column() -> None:
@@ -82,17 +58,13 @@ def test_expand_ids_lists_and_ranges() -> None:
         traceability.expand_ids("see design")
 
 
-def test_check_detects_stale_matrix(req_dir: Path) -> None:
-    matrix = req_dir / traceability.MATRIX_FILE
-    matrix.write_text(matrix.read_text("utf-8") + "edited\n", "utf-8")
-    assert traceability.main(["--check", "--dir", str(req_dir)]) == 1
-    assert traceability.main(["--dir", str(req_dir)]) == 0
-    assert traceability.main(["--check", "--dir", str(req_dir)]) == 0
+def test_requirement_ids_read_every_document() -> None:
+    ids = traceability.requirement_ids(REQUIREMENTS)
+    assert {"FR-LIB-001", "SR-001", "NFR-SEC-001", "NFR-MNT-001", "NFR-LEG-001"} <= ids
+    assert not any(req_id.startswith("STK") for req_id in ids)
 
 
-def test_component_status_change_marks_only_component_matrix_stale(req_dir: Path) -> None:
-    matrix = req_dir / traceability.MATRIX_FILE
-    before = matrix.read_bytes()
+def test_component_status_change_marks_matrix_stale(req_dir: Path) -> None:
     evidence = req_dir / traceability.COMPONENT_EVIDENCE
     text = evidence.read_text("utf-8")
     scope = "Child identity, mode commands and report-driven switch state in the stub hub"
@@ -100,17 +72,28 @@ def test_component_status_change_marks_only_component_matrix_stale(req_dir: Path
     args = ["--dir", str(req_dir)]
     assert traceability.main([*args, "--check"]) == 1
     assert traceability.main(args) == 0
-    assert matrix.read_bytes() == before
     component_matrix = (req_dir / traceability.COMPONENT_MATRIX).read_text("utf-8")
     assert f"{scope} | Implemented" in component_matrix
     assert traceability.main([*args, "--check"]) == 0
+
+
+def test_unknown_requirement_in_evidence_fails(
+    req_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    evidence = req_dir / traceability.COMPONENT_EVIDENCE
+    text = evidence.read_text("utf-8")
+    row = next(line for line in text.splitlines() if line.startswith("| drivers/"))
+    cells = row.split(" | ")
+    evidence.write_text(text.replace(row, " | ".join([cells[0], "FR-DRV-999", *cells[2:]])))
+    assert traceability.main(["--check", "--dir", str(req_dir)]) == 1
+    assert "unknown requirement" in capsys.readouterr().err
 
 
 def test_component_missing_evidence_fails(tmp_path: Path) -> None:
     source = tmp_path / "drivers" / "example.groovy"
     source.parent.mkdir()
     source.touch()
-    _, requirements = traceability.collect(REQUIREMENTS)
+    requirements = traceability.requirement_ids(REQUIREMENTS)
     header = "| " + " | ".join(traceability.COMPONENT_HEADER) + " |\n"
     separator = "| --- | --- | --- | --- | --- |\n"
     with pytest.raises(traceability.TraceabilityError, match="missing components"):
@@ -123,32 +106,9 @@ def test_component_missing_evidence_fails(tmp_path: Path) -> None:
             + "| drivers/example.groovy | FR-DRV-001 | Guarded writes | Verified | — |\n",
             requirements,
         )
-
-
-def test_untraced_requirement_fails(req_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    legal = req_dir / "legal.md"
-    trace_row = "| NFR-LEG-003 | `NOTICE`, `README.md`, `docs/index.md` | Inspection |\n"
-    legal.write_text(legal.read_text("utf-8").replace(trace_row, ""), "utf-8")
-    assert traceability.main(["--check", "--dir", str(req_dir)]) == 1
-    assert "NFR-LEG-003 is not traced" in capsys.readouterr().err
-
-
-def test_unknown_reference_fails(req_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    legal = req_dir / "legal.md"
-    legal.write_text(legal.read_text("utf-8").replace("| STK-007 |", "| STK-099 |", 1), "utf-8")
-    assert traceability.main(["--check", "--dir", str(req_dir)]) == 1
-    assert "STK-099" in capsys.readouterr().err
-
-
-def test_obsolete_owner_column_fails(req_dir: Path) -> None:
-    functional = req_dir / "functional.md"
-    functional.write_text(
-        functional.read_text("utf-8").replace(
-            "| ID | Requirement | Rationale | Prio | Verif. | Status | Source |",
-            "| ID | Requirement | Rationale | Prio | Verif. | Status | Source | Owner |",
-            1,
-        ),
-        "utf-8",
-    )
-    with pytest.raises(traceability.TraceabilityError, match="requirement table must omit Owner"):
-        traceability.collect(req_dir)
+    with pytest.raises(traceability.TraceabilityError, match="incomplete row"):
+        traceability.render_components(
+            tmp_path,
+            header + separator + "| drivers/example.groovy | FR-DRV-001 | | Verified | — |\n",
+            requirements,
+        )

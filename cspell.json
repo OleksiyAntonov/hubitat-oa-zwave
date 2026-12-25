@@ -41,6 +41,7 @@
     "astext",
     "asynchttp",
     "autobuild",
+    "belaypin",
     "capsys",
     "checkpointed",
     "copyfile",

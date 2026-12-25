@@ -27,6 +27,10 @@ package uses [Semantic Versioning](https://semver.org/). See
 
 ### Changed
 
+- The repository uses the belaypin process: `belaypin trace` generates the
+  traceability matrix, `belaypin version` bumps the version and changelog,
+  CI and releases run its reusable workflows, and `make audit` checks the
+  repository settings. `make bundle` is now `make build`.
 - All drivers publish the diagnostic service attributes (`lastMessageAt`,
   `lastReportAt`, `lastReportType`, `reportReceivedAt`, `diagnosticCounters`)
   at most once per minute to reduce hub load; exact values remain in state.

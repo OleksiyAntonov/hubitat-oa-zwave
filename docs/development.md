@@ -21,7 +21,7 @@ Follow [Versioning](versioning.md) when the merged commit is ready to publish.
 ```bash
 make setup        # create .venv with locked tools
 make check        # every local quality gate
-make bundle       # build dist/*.zip
+make build        # build dist/*.zip
 ```
 
 Run `make help` for all targets. `make test-groovy` runs the Groovy tests
@@ -154,7 +154,7 @@ the referenced tests and manual checks against each requirement. Record only
 anonymised outcomes: no timestamps, device names, node IDs, addresses or raw
 captures.
 
-Before tagging, `uv run python scripts/traceability.py --require-verified`
+Before tagging, `uv run belaypin trace --require-verified`
 must pass. Change a status only after verification; do not relabel an
 unresolved requirement to let CI pass. FR-PKG-004 (bundle import on a real
 hub) requires a manual import of the release candidate's bundles.

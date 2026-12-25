@@ -51,13 +51,13 @@ and [legal.md](legal.md).
 
 | Requirement | Design element | Verification |
 | --- | --- | --- |
-| NFR-MNT-001 | `scripts/versioning.py`, `Makefile` version targets | `tests/scripts/test_versioning.py` |
-| NFR-MNT-002 | `.github/workflows/release.yml` | Inspection |
-| NFR-MNT-003 | `Makefile` `test-groovy`, `lint`, `typecheck`, `reuse`; `.github/workflows/ci.yml` | CI `lint`, `test` and `groovy` jobs, `make check` |
+| NFR-MNT-001 | `belaypin version` (`pyproject.toml` `[tool.belaypin.version]`), `scripts/manifest.py`, `Makefile` version targets | `tests/scripts/test_manifest.py` |
+| NFR-MNT-002 | `.github/workflows/release.yml` (belaypin reusable release build and publish) | Inspection |
+| NFR-MNT-003 | `Makefile` `test-groovy`, `lint`, `typecheck`, `reuse`; `.github/workflows/ci.yml` | CI `ci` (lint, test, build, docs) and `groovy` jobs, `make check` |
 | NFR-CMP-001 | `packageManifest.json` `minimumHEVersion` | Inspection |
 | NFR-CMP-002 | `definition`/`library` names in `apps/` and `drivers/` | `tests/scripts/test_build_bundle.py::test_repository_bundles`; inspection on changes |
 | NFR-PRF-001 | `oa.zwaveDiagnostics` `diagnosticServiceEvent` | `tests/drivers/common/zwave_diagnostics_test.groovy`, `tests/drivers/mcohome/oa_mcohome_a8_9_test.groovy` |
 | NFR-DOC-001 | `README.md`, `docs/user-guide.md` | Inspection |
-| NFR-DOC-002 | `docs/conf.py`, `.github/workflows/docs.yml`, `.github/workflows/release.yml` | `make docs` (`-W`), inspection |
+| NFR-DOC-002 | `docs/conf.py`, `.github/workflows/ci.yml`, `.github/workflows/release.yml` | `make docs` (`-W`), inspection |
 | NFR-DOC-004 | `.githooks/pre-commit`, `.github/workflows/docs-preview.yml` | Local staged-snapshot build and archive checks; first Pages deployment from `dev` pending |
-| NFR-DOC-003 | `scripts/traceability.py`, `docs/requirements/traceability.md`, `docs/requirements/component-traceability.md` | `tests/scripts/test_traceability.py` |
+| NFR-DOC-003 | `belaypin trace` (`pyproject.toml` `[tool.belaypin.trace]`), `scripts/traceability.py`, `docs/requirements/traceability.md`, `docs/requirements/component-traceability.md` | `tests/scripts/test_traceability.py` |

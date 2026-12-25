@@ -75,7 +75,7 @@ requirements per driver.
 | FR-DRV-007 | `drivers/aeotec/oa_aeotec_radiator_thermostat.groovy` Full Power child switch | `tests/drivers/aeotec/oa_aeotec_radiator_thermostat_test.groovy`; real hub child creation and mode confirmation through Maker API pending |
 | FR-APP-001 | `apps/oa_query_scheduler.groovy` | `tests/apps/oa_query_scheduler_test.groovy` |
 | FR-APP-002 | `apps/oa_query_scheduler.groovy` watchdog and gap | `tests/apps/oa_query_scheduler_test.groovy` |
-| FR-PKG-001 | `scripts/build_bundle.py`, `make bundle` | `tests/scripts/test_build_bundle.py::test_repository_bundles` |
+| FR-PKG-001 | `scripts/build_bundle.py`, `make build` | `tests/scripts/test_build_bundle.py::test_repository_bundles` |
 | FR-PKG-002 | `scripts/build_bundle.py` validation | `tests/scripts/test_build_bundle.py::test_build_is_deterministic`, `tests/scripts/test_build_bundle.py::test_duplicate_definition_fails`, `tests/scripts/test_build_bundle.py::test_unused_library_fails` |
-| FR-PKG-003 | `packageManifest.json`, `docs/conf.py` `html_extra_path`, `scripts/versioning.py` | `tests/scripts/test_versioning.py::test_bump_updates_bundle_locations`, `tests/scripts/test_versioning.py::test_check_rejects_wrong_location` |
+| FR-PKG-003 | `packageManifest.json`, `docs/conf.py` `html_extra_path`, `scripts/manifest.py` | `tests/scripts/test_manifest.py::test_sync_after_bump_updates_bundle_locations`, `tests/scripts/test_manifest.py::test_check_rejects_wrong_location` |
 | FR-PKG-004 | Release assets of `.github/workflows/release.yml` | Manual import on the maintainer's hub before the requirement is marked Verified |

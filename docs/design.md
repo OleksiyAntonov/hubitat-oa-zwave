@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
 | `drivers/_diag/` | Diagnostics drivers (namespace `local.diagnostics`) |
 | `apps/` | `oa@queryscheduler` |
 | `tests/drivers/`, `tests/apps/` | Groovy tests with local Hubitat stubs |
-| `scripts/` | Bundle build, versioning and traceability tools |
+| `scripts/` | Bundle build, manifest and component traceability tools |
 | `tests/scripts/` | pytest tests of the tools |
 | `packageManifest.json`, `repository.json` | Hubitat Package Manager metadata |
 | `docs/` | This site and the requirements |
@@ -118,7 +118,8 @@ bundle and a mismatch between the selected bundles and `packageManifest.json`.
 
 HPM installs bundles listed in `packageManifest.json`. Each bundle `location`
 points to the release asset of the manifest version, which
-`scripts/versioning.py` rewrites on every bump (FR-PKG-003). The Release
+`scripts/manifest.py` rewrites after every `belaypin version` bump, together
+with `dateReleased` from the changelog (FR-PKG-003). The Release
 workflow publishes the manifest with the documentation, so the manifest seen
 by HPM always matches published assets.
 
@@ -127,7 +128,8 @@ by HPM always matches published assets.
 - **Groovy tests** (`tests/drivers`, `tests/apps`) load the driver or app with
   its included libraries into a Groovy shell with stubs for the Hubitat
   sandbox and assert sent commands, events and refusals.
-- **pytest** (`tests/scripts`) tests the bundle build, versioning and
-  traceability generator.
+- **pytest** (`tests/scripts`) tests the bundle build, the manifest tool and
+  the component traceability generator. `belaypin` generates the system
+  matrix and checks the version and changelog.
 - Hub-only behaviour (bundle import, real devices) is verified manually and
   recorded as anonymised outcomes.

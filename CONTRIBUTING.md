@@ -17,7 +17,7 @@ markdownlint and cspell via `npx`.
 ```bash
 make setup        # uv sync --python 3.14
 make check        # ruff, markdownlint, cspell, mypy, reuse, pytest, Groovy tests, bundles, docs
-make bundle       # dist/oa-zwave.zip and dist/oa-zwave-diagnostics.zip
+make build        # dist/oa-zwave.zip and dist/oa-zwave-diagnostics.zip
 make docs-serve   # documentation preview at http://127.0.0.1:8000
 ```
 

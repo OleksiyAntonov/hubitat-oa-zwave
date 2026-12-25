@@ -50,8 +50,8 @@ or the repository is inconsistent.
 
 | Target | Effect |
 | --- | --- |
-| `make version-show` | Print the package name, version and release date |
-| `make version-check` | Fail on an invalid version or date, a bundle location of another version or a stale changelog |
+| `make version-show` | Print the package name and version |
+| `make version-check` | Fail on an invalid version or release date, a bundle location of another version or a stale changelog |
 | `make version-major`, `-minor`, `-patch` | Bump the version and release the changelog |
 | `make version-bump PART=major\|minor\|patch` | Parameterised form of the bump targets |
 
@@ -65,7 +65,7 @@ the GitHub Pages setup.
 
 1. On `dev`, run `make version-minor` (or the appropriate part),
    `make traceability`, `make check` and
-   `uv run python scripts/traceability.py --require-verified`. Merge the
+   `uv run belaypin trace --require-verified`. Merge the
    release candidate into `main` by pull request and wait for the checks.
 2. Tag the checked `main` commit. The following assumes your GitHub remote is
    named `github`:

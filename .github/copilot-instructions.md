@@ -19,7 +19,7 @@ Package Manager (HPM) installs.
 | `apps/` | The `oa@queryscheduler` app. |
 | `tests/drivers/`, `tests/apps/` | Groovy tests with hub stubs. |
 | `tests/scripts/` | pytest tests of the tooling. |
-| `scripts/` | Bundle builder, versioning and traceability tools. |
+| `scripts/` | Bundle builder, manifest and component traceability tools. |
 | `packageManifest.json`, `repository.json` | HPM manifest and repository entry. |
 | `docs/requirements/` | Requirements, one document per type (overview in `index.md`). |
 | `docs/` | Sphinx site (MyST Markdown) published on GitHub Pages. |
@@ -38,8 +38,10 @@ before you finish:
 - `make test` — pytest with coverage (minimum 90 %)
 - `make test-groovy` — every `tests/**/*_test.groovy` (the shared
   version-diagnostics contract runs from the driver tests)
-- `make bundle` — `dist/oa-zwave.zip` and `dist/oa-zwave-diagnostics.zip`
-- `make traceability` / `make traceability-check`
+- `make build` — `dist/oa-zwave.zip` and `dist/oa-zwave-diagnostics.zip`
+- `make traceability` / `make traceability-check` (`belaypin trace` and the
+  component matrix)
+- `make audit` — read-only check of the GitHub repository settings
 - `make version-show` / `make version-check` /
   `make version-major|minor|patch`
 - `make docs` — Sphinx with warnings as errors; `make docs-serve` previews it
