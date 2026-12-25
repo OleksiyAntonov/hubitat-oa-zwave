@@ -45,7 +45,16 @@ for the proposed settings by device.
 
 The Aeotec Radiator Thermostat driver creates a standalone **Full Power**
 switch child. Include that child in Maker API to expose it to Home Assistant;
-turning it off requests the thermostat's normal `heat` mode.
+turning it off requests the thermostat's normal `heat` mode. Repeating the
+same setpoint while its confirmation is pending sends no second Set or Get.
+A setpoint timeout is shown in `switchCommandStatus` but does not count
+toward the node's offline status.
+
+The Steinel L 810 driver flags missing own motion and illuminance reports in
+`selfReportStatus` even without `oa@queryscheduler`. The warning includes
+the last time the driver was invoked for a scheduler poll; check
+`refreshStatus` for whether an invocation requested a read or skipped it.
+Only the scheduler can send periodic and fallback illuminance reads.
 
 ## App (bundle `oa-zwave`)
 

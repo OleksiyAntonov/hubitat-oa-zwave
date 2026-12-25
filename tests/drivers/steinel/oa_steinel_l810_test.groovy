@@ -1,4 +1,7 @@
-def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_device_fixture.groovy'))
+import java.nio.file.Path
+
+def fixture = new GroovyShell().evaluate(
+    Path.of('tests/drivers/common/zwave_device_fixture.groovy').toUri())
 def ids = [MSR:'0271-0001-1A75']
 def h = fixture('steinel/oa_steinel_l810.groovy',[
     '''package hubitat.zwave.commands.switchmultilevelv2
@@ -133,8 +136,6 @@ assert values('illuminance').last().value == 18
 d.parse('{"cc":38,"cmd":3,"ep":1,"values":[{"commandClass":38,"endpoint":1,"property":"currentValue","newValue":33}]}')
 assert values('level').last().value == 33
 def issueCount = values('diagnosticLastIssue').size()
-def switchCount = values('switch').size()
-def levelCount = values('level').size()
 d.parse('{"cc":38,"cmd":3,"ep":0,"values":[{"commandClass":38,"endpoint":0,"property":"targetValue","newValue":99},{"commandClass":38,"endpoint":0,"property":"duration","newValue":{"value":5,"unit":"seconds"}}]}')
 assert values('diagnosticLastIssue').size() == issueCount
 assert values('switch').last().value == 'on' && values('level').last().value == 100
@@ -289,7 +290,7 @@ ids.putAll([manufacturer:'625',deviceType:'1',deviceId:'6773'])
 assert d.matchingSensorDevice()
 ids.MSR = '0271-0001-1A75'
 new GroovyShell(new Binding(driver:d)).evaluate(
-    new File('tests/drivers/common/zwave_version_diagnostics_test.groovy'))
+    Path.of('tests/drivers/common/zwave_version_diagnostics_test.groovy').toUri())
 // oa@queryscheduler: a due poll sends one level Get; the driver has no own polling chain.
 assert h.commands.contains('schedulerPoll')
 assert h.preferences.find { it.name == 'pollingIntervalSeconds' }.defaultValue == 300
@@ -365,6 +366,14 @@ assert h.preferences.find { it.name == 'illuminanceFallbackSeconds' }.defaultVal
 def ownLux = { v -> d.parse("""{"cc":49,"cmd":5,"ep":3,"values":[{"commandClass":49,"endpoint":3,"metadata":{"ccSpecific":{"sensorType":3,"scale":1}},"newValue":${v}}]}""") }
 def luxGets = { h.calls.findAll { it.name == 'sensorGet' }.size() }
 h.state.remove('diagnosticRequests'); h.state.remove('steinelSensorGetAt'); h.state.remove('steinelSelfReportSilent')
+h.state.remove('steinelSelfReportAt'); h.state.remove('steinelLastSchedulerPollAt')
+int sent = h.hubCommands.size(); int gets = luxGets()
+d.updated()
+assert h.jobs.steinelSelfReportCheck == 1800 && h.hubCommands.size() == sent && luxGets() == gets
+clock += 1800000L
+d.steinelSelfReportCheck()
+assert values('selfReportStatus').last().value.contains('Last scheduler invocation: none observed.')
+assert h.hubCommands.size() == sent && luxGets() == gets
 h.state.steinelPollDue = clock + 3600000L
 clock += 1000
 ownLux(40)
@@ -379,19 +388,29 @@ d.parse('{"cc":113,"cmd":5,"ep":2,"values":[{"commandClass":113,"endpoint":2,"pr
 assert h.state.steinelSelfReportAt == clock - 5000 && values('selfReportStatus').size() == okCount
 h.state.remove('diagnosticRequests')
 // Healthy: under 30 min without own reports nothing extra is sent.
-clock += 29 * 60000L
-int sent = h.hubCommands.size(); int gets = luxGets()
+clock = h.state.steinelSelfReportAt + 1799999L
+sent = h.hubCommands.size(); gets = luxGets()
 d.schedulerPollTracked(90, 'healthy')
 assert h.hubCommands.size() == sent && luxGets() == gets && polls().last().startsWith('Skipped: no lamp level or illuminance')
-// Silent beyond 30 min: warn once and read illuminance even though no level read is due.
-clock += 2 * 60000L
+String lastSchedulerPollAt = h.state.steinelLastSchedulerPollAt
+// The local timer warns at 30 min even with polling disabled; only the app may send a fallback Get.
+h.settings.pollingEnabled = false
+d.steinelSelfReportCheck()
+assert h.jobs.steinelSelfReportCheck == 1 && values('selfReportStatus').size() == okCount
+clock++
+d.steinelSelfReportCheck()
+assert h.hubCommands.size() == sent && luxGets() == gets
+assert values('selfReportStatus').last().value.startsWith('Silent:') && h.state.steinelSelfReportSilent == true
+assert values('selfReportStatus').last().value.contains("Last scheduler invocation: ${lastSchedulerPollAt}.")
+assert h.events.find { it.name == 'diagnosticLastIssue' && it.value.startsWith('selfReportSilent:') }
+int silentEvents = values('selfReportStatus').size()
+d.schedulerPollTracked(90, 'disabled')
+assert h.hubCommands.size() == sent && polls().last().startsWith('Skipped: driver polling disabled')
+h.settings.remove('pollingEnabled')
 d.schedulerPollTracked(90, 'silent')
 assert h.hubCommands.size() == sent + 1 && luxGets() == gets + 1 && !(h.calls.last().name == 'levelGet')
 assert h.calls.last().json == [0x31,'get',[3],0x05]
 assert polls().last() .startsWith('Requested: illuminance') && pollEvent().data.schedulerPollId == 'silent'
-assert values('selfReportStatus').last().value.startsWith('Silent:') && h.state.steinelSelfReportSilent == true
-assert h.events.find { it.name == 'diagnosticLastIssue' && it.value.startsWith('selfReportSilent:') }
-int silentEvents = values('selfReportStatus').size()
 // The response completes the request and does not end the silence.
 d.parse('{"cc":49,"cmd":5,"ep":3,"values":[{"request":{"methodName":"get","nodeId":75,"args":[3]},"response":{"value":2,"scale":{"key":1}}}]}')
 assert polls().last().startsWith('Complete') && h.state.steinelSelfReportSilent == true
@@ -411,6 +430,7 @@ assert polls().last().startsWith('Complete')
 clock += 120000
 d.parse('{"cc":113,"cmd":5,"ep":2,"values":[{"commandClass":113,"endpoint":2,"property":"Home Security","propertyKey":"Motion sensor status","newValue":8}]}')
 assert values('selfReportStatus').last().value.startsWith('OK: own motion') && h.state.steinelSelfReportSilent == false
+assert h.jobs.steinelSelfReportCheck == 1800
 clock += 600000
 gets = luxGets()
 h.state.steinelPollDue = clock + 300000L

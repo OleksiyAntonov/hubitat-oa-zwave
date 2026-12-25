@@ -262,6 +262,10 @@ It owns exact identity checks, manual Refresh/Read All, parameter snapshots,
 native S0/Supervision, and validated Z-Wave JS envelopes. Root endpoint 0 is
 the default; only the exact multi-channel product profile may declare other
 endpoints. Inner value-update endpoints must match the outer envelope.
+For sensors without Wake Up interval diagnostics, a standalone root
+`controllerNodeId` value update from Wake Up Interval Report (`0x84/0x06`)
+is metadata only. Validate it as a controller node ID (1-232); never use it
+to infer an interval, count a sensor report, or send a response.
 Validate Get node IDs as positive safe integers. Keep product
 measurement meanings and optional message adapters in the product library/shell;
 do not duplicate transport/request handling or broaden one family's decoders
@@ -495,8 +499,9 @@ returning true; only listening/FLiRS nodes may opt in (`oa.zwavePowerCommon`,
 `oa.zwaveLightingCommon`, Steinel L810, both MCOHome drivers, Aeotec radiator
 thermostat and Range Extender 6), never battery sleepers. Opted-in drivers add
 `healthStatus`/`healthDetail` and **Diag Health: Retry**. Five consecutive
-`switch`/`refresh` request timeouts mark `healthStatus: offline`; this is a
-driver inference, not the controller's node state. While offline,
+health-counted `switch`/`refresh` request timeouts mark
+`healthStatus: offline`; this is a driver inference, not the controller's
+node state. Thermostat setpoint confirmation timeouts do not count. While offline,
 `diagnosticStartRequest` refuses `switch`/`refresh` (and lighting color/scene
 writes) with an explicit `Blocked:` status and sends no frame; every
 `switch` caller MUST return early when it returns false. A read-only Refresh
@@ -681,7 +686,12 @@ Preserve the device's system hardware/software failure notifications separately.
 Expose ordinary manual dimming and the guarded manual diagnostics above; never
 automatically write configuration, change associations or poll on its own.
 Periodic lamp-level reads run only through `oa@queryscheduler` (`schedulerPoll`,
-see that section). The only other automatic query is one read-only startup
+see that section). The local `selfReportStatus` check runs at the configured
+silence deadline even when the scheduler is absent or polling is disabled.
+Only the scheduler can send fallback illuminance Gets. On a silence
+transition, include the last scheduler invocation (or that none has been
+observed); a callback is not proof that a read was sent. The only other
+automatic query is one read-only startup
 Refresh after hub start/Initialize,
 420-479 seconds later (shared startup delay), staggered by device network ID:
 lamp level Get, scale-less
@@ -1180,7 +1190,11 @@ changed supported-mode lists, an empty fan-mode list and min/max setpoints so
 the Home Assistant Hubitat integration creates a heating-only climate entity
 (it maps eco/full power to no HVAC mode). Setpoint and mode commands send one
 Set plus a JSON Get and are confirmed only by the matching report via
-`switchCommandStatus`. Refresh sends JSON Gets for temperature, mode, both
+`switchCommandStatus`. An identical pending setpoint request sends nothing
+and leaves the confirmation deadline unchanged. A setpoint timeout keeps
+its result unknown and does not count toward offline health; mode and Refresh
+timeouts still count. Never retry the Set automatically. Refresh sends JSON Gets
+for temperature, mode, both
 setpoints, battery and valve; no polling. Valve 0-99 publishes
 `valvePosition` and derived operating state; the valve may not report while
 parameter 6 is 0. Notifications map Power Management battery events 0/10/11

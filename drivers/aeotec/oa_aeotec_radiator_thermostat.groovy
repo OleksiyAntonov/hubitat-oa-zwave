@@ -161,7 +161,12 @@ private def thermostatSetpointCommand(int type, value) {
         return
     }
     def requested = thermostatNumber(value)
-    if (!diagnosticStartRequest('switch', ["${thermostatSetpoints()[type]}:${requested}".toString()], 32)) return null
+    List expected = ["${thermostatSetpoints()[type]}:${requested}".toString()]
+    if (state.diagnosticRequests?.switch?.expected == expected) {
+        diagnosticDebug "Ignoring duplicate setpoint request while waiting for ${expected[0]}."
+        return null
+    }
+    if (!diagnosticStartRequest('switch', expected, 32, null, false)) return null
     def set = zwave.thermostatSetpointV2.thermostatSetpointSet(setpointType: type, scale: 0, precision: 1,
         size: 2, scaledValue: new BigDecimal(requested.toString()))
     def get = zwave.thermostatSetpointV2.thermostatSetpointGet(setpointType: type)
@@ -355,7 +360,7 @@ private Boolean sensorSpecificJson(Map message, Map entry) {
     return null
 }
 
-// Listening/FLiRS node: consecutive switch/refresh timeouts mark it offline and block further commands.
+// FLiRS node: mode/Refresh timeouts count against health; a missing matching setpoint does not.
 private boolean diagnosticHealthTracking() { true }
 
 // Unsolicited reports in the capture were at most about 7 h apart before the device fell silent.

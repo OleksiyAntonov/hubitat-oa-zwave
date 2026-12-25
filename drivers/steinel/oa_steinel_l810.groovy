@@ -26,8 +26,13 @@ metadata {
     }
 }
 
+def installed() { steinelSelfReportCheck() }
+
+def updated() { steinelSelfReportCheck() }
+
 // Called by diagnostics initialize() at hub start: read lamp level and motion once, never set them.
 def productInitialize() {
+    steinelSelfReportCheck()
     unschedule('steinelStartupRefresh')
     if (settings?.startupRefreshEnabled == false) return
     int seconds = diagnosticStartupReadDelaySeconds()
@@ -47,6 +52,7 @@ def steinelStartupRefresh() {
 def schedulerPollTracked(seconds, String pollId) { schedulerPoll(seconds, pollId) }
 
 def schedulerPoll(seconds, String pollId = null) {
+    state.steinelLastSchedulerPollAt = diagnosticTimestamp()
     if (!diagnosticInteger(seconds,30,86400)) {
         diagnosticIssue('invalid','Scheduler lease must be a whole number of seconds from 30 to 86400; ignored.')
         diagnosticSchedulerSkip(pollId, 'invalid scheduler lease')
@@ -95,15 +101,30 @@ def schedulerPoll(seconds, String pollId = null) {
 // Own (unsolicited) reports are illuminance or motion reports received more than 40 s after this
 // driver last requested either; Get responses and level reports never count. A missing baseline
 // starts at the first check, so a lamp already silent at install is flagged after the full limit.
-private boolean steinelCheckSelfReports(long timestamp) {
+def steinelSelfReportCheck() {
+    if (!matchingSensorDevice()) {
+        unschedule('steinelSelfReportCheck')
+        return
+    }
+    steinelCheckSelfReports(now(), true)
+}
+
+private boolean steinelCheckSelfReports(long timestamp, boolean arm = false) {
     if (!(state.steinelSelfReportAt instanceof Number)) state.steinelSelfReportAt = timestamp
     long limit = steinelSettingInteger('selfReportTimeoutMinutes',30,20,1440) * 60000L
     long last = state.steinelSelfReportAt.longValue()
-    if (timestamp - last < limit) return false
+    long remaining = last + limit - timestamp
+    if (remaining > 0) {
+        if (arm) runIn((int) ((remaining + 999L).intdiv(1000L)), 'steinelSelfReportCheck')
+        return false
+    }
+    if (arm) unschedule('steinelSelfReportCheck')
     if (state.steinelSelfReportSilent != true) {
         state.steinelSelfReportSilent = true
         String since = new Date(last).format("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", TimeZone.getTimeZone('UTC'))
-        String detail = "Silent: no own illuminance or motion report since ${since} (limit ${limit.intdiv(60000)} min); scheduler polls read illuminance; motion is not polled."
+        String lastPoll = state.steinelLastSchedulerPollAt ?: 'none observed'
+        String detail = "Silent: no own illuminance or motion report since ${since} (limit ${limit.intdiv(60000)} min). " +
+            "Last scheduler invocation: ${lastPoll}. Fallback illuminance reads require the scheduler; motion is not polled."
         sendEvent(name:'selfReportStatus',value:detail,isStateChange:true)
         diagnosticIssue('selfReportSilent',"${detail} Check or power-cycle the lamp.")
     }
@@ -140,6 +161,7 @@ private void steinelObserveSensorReport(boolean illuminance) {
         state.steinelSelfReportSilent = false
         sendEvent(name:'selfReportStatus',value:"OK: own ${illuminance ? 'illuminance' : 'motion'} report at ${at}.",
             isStateChange:true)
+        steinelSelfReportCheck()
         if (recovered) log.info 'Self-reporting resumed; illuminance fallback reads stopped.'
     }
 }

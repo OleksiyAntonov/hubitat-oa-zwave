@@ -1,4 +1,7 @@
-def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_device_fixture.groovy'))
+import java.nio.file.Path
+
+def fixture = new GroovyShell().evaluate(
+    Path.of('tests/drivers/common/zwave_device_fixture.groovy').toUri())
 def classes = [
     '''package hubitat.zwave.commands.basicv1
        class BasicSet extends hubitat.zwave.Command { Short value }
@@ -96,6 +99,18 @@ h.calls.clear()
 d.zwaveEvent(h.report('wakeupv2.WakeUpNotification', [:]))
 d.parse('{"cc":132,"cmd":7,"ep":0,"values":[]}')
 assert values('wakeUpCount').last() == 2 && h.calls.isEmpty() && h.hubCommands.isEmpty()
+// Hubitat forwards the Wake Up Interval Report destination as a separate value update.
+def count = { key -> h.state.diagnosticCounters[key] ?: 0 }
+int unsupported = count('unsupported'), invalid = count('invalid'), reports = count('reports')
+int contactEvents = values('contact').size()
+update(132, 6, [property: 'controllerNodeId', newValue: 1])
+assert count('unsupported') == unsupported && count('invalid') == invalid && count('reports') == reports
+update(132, 6, [property: 'controllerNodeId', newValue: '1'])
+update(132, 6, [property: 'controllerNodeId', newValue: 1], 1)
+update(132, 5, [property: 'controllerNodeId', newValue: 1])
+assert count('invalid') == invalid + 2 && count('unsupported') == unsupported + 1
+assert values('contact').size() == contactEvents && values('wakeUpCount').last() == 2
+assert !values('wakeUpInterval') && !values('wakeUpControllerNodeId') && h.calls.isEmpty() && h.hubCommands.isEmpty()
 assert d.refresh().size() == 2
 assert h.calls*.name == ['binaryGet', 'batteryGet']
 d.parse('{"cc":48,"cmd":3,"ep":0,"values":[{"request":{"nodeId":27,"methodName":"get","args":[]},"response":false}]}')

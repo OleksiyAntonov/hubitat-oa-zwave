@@ -32,6 +32,19 @@ German (`de-DE`) dictionaries configured in `cspell.json`. Add genuine
 project terms to its `words` list in lower case; with German enabled, cspell
 matches case-sensitively and lower-case entries accept every capitalisation.
 In VS Code, install Code Spell Checker and its German extension.
+If the editor cannot resolve `@cspell/dict-de-de/cspell-ext.json`, install the
+dictionary in the repository root. `make spell` uses a separate `npx`
+environment and does not install it for the editor:
+
+```bash
+npm install --no-save --package-lock=false --ignore-scripts \
+  @cspell/dict-de-de@4.1.5
+```
+
+Groovy Lint in VS Code checks files individually. It cannot expand Hubitat's
+`#include` directives or see calls from a driver into its included libraries.
+Use `make test-groovy` to verify the assembled source before treating those
+editor diagnostics as driver errors.
 
 ## Publish development documentation
 

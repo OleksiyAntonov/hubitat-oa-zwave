@@ -1,5 +1,7 @@
 library(author: 'Local', name: 'zwaveDiagnostics', namespace: 'oa', description: 'Passive report diagnostics and bounded manual request tracking')
 
+// Called by the drivers and libraries that include this library.
+@SuppressWarnings('UnusedPrivateMethod')
 private Map diagnosticApprovedProfile(String fingerprint, boolean confirmed1001 = false, boolean acknowledgedZwa008 = false,
                                       boolean experimentalZwa008Led = false) {
     def profiles = [
@@ -195,6 +197,7 @@ private List diagnosticAttributeNames() {
         (diagnosticHealthTracked() ? ['healthStatus', 'healthDetail'] : [])
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private void diagnosticMetadata() {
     capability 'Initialize'
     diagnosticAttributeNames().each { attribute it, 'string' }
@@ -239,6 +242,7 @@ private boolean diagnosticHealthOffline() {
 // Optional driver hook diagnosticSilenceLimitSeconds() (health-tracked drivers only): when no frame
 // arrives for that long, healthStatus becomes offline (reason silence). Observation only: no radio
 // traffic, no probe and no command blocking; any frame restores online.
+@SuppressWarnings('ReturnNullFromCatchBlock')
 private Integer diagnosticSilenceLimit() {
     if (!diagnosticHealthTracked()) return null
     try {
@@ -250,13 +254,16 @@ private Integer diagnosticSilenceLimit() {
     }
 }
 
+// The Hubitat sandbox rejects locale category classes, so the default locale is kept.
+@SuppressWarnings(['ReturnNullFromCatchBlock', 'SimpleDateFormatMissingLocale'])
 private Long diagnosticLastFrameMs() {
     if (state.diagnosticLastFrameMs instanceof Number) return state.diagnosticLastFrameMs.longValue()
     String stamp = state.diagnosticLastMessageAt
     if (!stamp) return null
     try {
         return new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX").parse(stamp).time
-    } catch (Exception error) {
+    } catch (java.text.ParseException error) {
+        log.warn 'Stored diagnostic timestamp could not be parsed; last frame time is unknown.'
         return null
     }
 }
@@ -414,6 +421,7 @@ private void diagnosticSendRejected(String operation, String reason) {
 // Hubitat can drop Z-Wave replies for minutes after a restart (observed through 2026-12-09:
 // nodes answered over RF, but parse() was not called). Startup reads therefore wait 7-8 minutes,
 // staggered by device network ID.
+@SuppressWarnings('UnusedPrivateMethod')
 private int diagnosticStartupReadDelaySeconds() {
     String dni = device.deviceNetworkId ?: ''
     return 420 + Math.floorMod(dni.hashCode(), 60)
@@ -501,6 +509,8 @@ def "Diag Parameter: Set"(Number number, Number size, Number value) {
     return commands ? delayBetween(commands, 3000) : null
 }
 
+// Null means the write was refused; the mask check rejects undocumented bits.
+@SuppressWarnings(['ReturnsNullInsteadOfEmptyCollection', 'BitwiseOperatorInConditional'])
 private List diagnosticParameterWriteCommands(Number number, Number size, Number value) {
     def profile = diagnosticToolsProfile()
     if (!profile || !diagnosticInteger(number,1,255)) {
@@ -606,6 +616,8 @@ def "Diag Association: Read"() {
     },1000)
 }
 
+// Null means the allowed groups could not be determined, not an empty verified list.
+@SuppressWarnings('ReturnsNullInsteadOfEmptyCollection')
 private List diagnosticAssociationGroups(Map profile) {
     def groups = profile?.groups
     if (!groups || profile.associationCountRequired != true) return groups
@@ -641,6 +653,7 @@ private def diagnosticChangeAssociation(Number group, Number node, boolean remov
         request.getJsonCMD(0x85,'addNodeIds',[groupId,nodeId]))
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private boolean parseDiagnosticAssociation(String description) {
     if (!description?.trim()?.startsWith('{')) return false
     def message
@@ -721,6 +734,7 @@ def "Diag Counters: Reset Unsupported"() {
     log.info 'Unsupported diagnostic counter reset to zero; other diagnostics retained.'
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private void diagnosticMessage() {
     diagnosticHealthSeen()
     diagnosticCount('messages')
@@ -783,6 +797,7 @@ private void diagnosticLegacyAlarmReport(command, int endpoint) {
     }
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private void diagnosticUnknownNativeNotification(command, int endpoint = 0) {
     diagnosticLegacyAlarmReport(command,endpoint)
     diagnosticIssue('unsupported', 'Native Notification event is not interpreted by this driver; device state unchanged.')
@@ -803,6 +818,7 @@ private void diagnosticLegacyAlarmResponse(Map message, entry) {
     fields.each { property -> diagnosticLegacyAlarmValue(message.ep.intValue(),property,entry.response[property]) }
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private boolean diagnosticLegacyAlarmJson(String description) {
     if (!description?.trim()?.startsWith('{')) return false
     def message
@@ -849,12 +865,14 @@ private Map diagnosticOperation(String operation) {
     ][operation].with { [status: it[0], started: it[1], finished: it[2], handler: it[3]] }
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private void diagnosticSchedulerMetadata(String description) {
     def lease = [name:'Lease seconds', type:'NUMBER', description:description]
     command 'schedulerPoll', [lease]
     command 'schedulerPollTracked', [lease, [name:'Poll ID', type:'STRING', description:'ID supplied by oa@queryscheduler.']]
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private void diagnosticSchedulerSkip(String pollId, String reason) {
     diagnosticRequestStatus('refresh', "Skipped: ${reason}; nothing requested.", pollId, null, true)
 }
@@ -870,7 +888,9 @@ private void diagnosticRequestStatus(String operation, String value, String poll
     sendEvent(event)
 }
 
-private boolean diagnosticStartRequest(String operation, List expected, int timeoutSeconds, String pollId = null) {
+@SuppressWarnings('UnusedPrivateMethod')
+private boolean diagnosticStartRequest(String operation, List expected, int timeoutSeconds,
+    String pollId = null, boolean countHealthTimeout = true) {
     if (diagnosticHealthBlocks(operation, pollId)) return false
     def requests = state.diagnosticRequests ?: [:]
     if (requests[operation] && operation != 'switch') {
@@ -879,6 +899,7 @@ private boolean diagnosticStartRequest(String operation, List expected, int time
     }
     if (requests[operation]) log.warn 'Replacing the pending switch confirmation with the latest requested state.'
     requests[operation] = [expected: expected, received: []]
+    if (!countHealthTimeout) requests[operation].countHealthTimeout = false
     if (pollId != null) requests[operation] += [pollId: pollId, timeoutSeconds: timeoutSeconds]
     state.diagnosticRequests = requests
     def fields = diagnosticOperation(operation)
@@ -923,6 +944,7 @@ private boolean diagnosticPublish(Map event) {
     return true
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private Boolean diagnosticBattery(value) {
     if (!(value instanceof Number) || value.intValue() != value ||
         !((value >= 0 && value <= 100) || value == 255)) {
@@ -952,7 +974,7 @@ private void diagnosticFinishRequest(String operation, boolean timedOut) {
     sendEvent(name: fields.finished, value: diagnosticTimestamp())
     if (timedOut) {
         log.warn "${operation}: ${status}"
-        diagnosticHealthTimedOut(operation)
+        if (request.countHealthTimeout != false) diagnosticHealthTimedOut(operation)
     }
 }
 
@@ -971,6 +993,7 @@ private void diagnosticParametersStarted() {
     sendEvent(name: 'parameterSnapshot', value: groovy.json.JsonOutput.toJson(state.diagnosticParameterSnapshot))
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private void diagnosticParameterReport(Number parameter, Number value) {
     String key = parameter.intValue().toString()
     String timestamp = diagnosticTimestamp()

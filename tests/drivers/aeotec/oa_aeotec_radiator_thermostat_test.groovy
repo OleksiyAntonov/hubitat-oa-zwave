@@ -1,4 +1,7 @@
-def fixture = new GroovyShell().evaluate(new File('tests/drivers/common/zwave_device_fixture.groovy'))
+import java.nio.file.Path
+
+def fixture = new GroovyShell().evaluate(
+    Path.of('tests/drivers/common/zwave_device_fixture.groovy').toUri())
 def h = fixture('aeotec/oa_aeotec_radiator_thermostat.groovy', [
     '''package hubitat.zwave.commands.thermostatmodev2
        class ThermostatModeReport extends hubitat.zwave.Command { Short mode }''',
@@ -83,6 +86,10 @@ assert driver.setHeatingSetpoint(21.5) == ['secure setpointSet', 'secure setpoin
 assert h.calls[0].args.setpointType == 1 && h.calls[0].args.scale == 0 && h.calls[0].args.precision == 1 &&
     h.calls[0].args.scaledValue == 21.5
 assert h.calls[1].json == [0x43, 'get', [1], 0x03]
+int requestsBeforeDuplicate = h.events.count { it.name == 'switchRequestedAt' }
+assert !driver.setHeatingSetpoint(21.50)
+assert h.calls*.name == ['setpointSet', 'setpointGet']
+assert h.events.count { it.name == 'switchRequestedAt' } == requestsBeforeDuplicate
 driver.parse('{"cc":67,"cmd":3,"ep":0,"values":[{"commandClass":67,"endpoint":0,"property":"setpoint","propertyKey":1,"metadata":{"unit":"°C","ccSpecific":{"setpointType":1}},"newValue":21.5}]}')
 assert last('heatingSetpoint') == 21.5 && last('thermostatSetpoint') == 21.5
 // Home Assistant shows a bare 'C' verbatim for the thermostatSetpoint sensor.
@@ -152,6 +159,27 @@ driver.componentOn([id: 9002, deviceNetworkId: 'ZWA021-full-power'])
 assert h.calls.isEmpty() && h.hubCommands.size() == 2
 h.warnings.clear()
 
+// Missing a matching setpoint report is a confirmation failure, not a failed-node timeout.
+h.hubCommands.clear()
+5.times {
+    assert driver.setHeatingSetpoint(20) == ['secure setpointSet', 'secure setpointGet']
+    driver.diagnosticSwitchTimeout()
+    assert last('switchCommandStatus').startsWith('Timed out:') &&
+        last('switchCommandStatus').contains('heatingSetpoint:20')
+}
+assert h.calls*.name == ['setpointSet', 'setpointGet'] * 5
+assert last('healthStatus') == 'online' && !h.jobs.diagnosticHealthProbe && h.hubCommands.isEmpty()
+h.calls.clear()
+assert driver.setHeatingSetpoint(20) && driver.setHeatingSetpoint(19.5)
+driver.zwaveEvent(h.report('thermostatsetpointv2.ThermostatSetpointReport', [setpointType: 1, scale: 0, scaledValue: 20]))
+assert last('switchCommandStatus').startsWith('Requested: heatingSetpoint:19.5')
+driver.zwaveEvent(h.report('thermostatsetpointv2.ThermostatSetpointReport', [setpointType: 1, scale: 0, scaledValue: 19.5]))
+assert last('switchCommandStatus').startsWith('Complete')
+assert driver.heat()
+driver.diagnosticSwitchTimeout()
+assert h.state.diagnosticHealth.timeouts == 1
+h.calls.clear()
+
 // Valve position and notifications.
 driver.parse('{"cc":38,"cmd":3,"ep":0,"values":[{"commandClass":38,"endpoint":0,"property":"currentValue","newValue":42}]}')
 assert last('valvePosition') == 42 && last('thermostatOperatingState') == 'heating'
@@ -186,6 +214,10 @@ h.state.diagnosticLastFrameMs = nowMs - 3600000L
 driver.diagnosticSilenceCheck()
 assert h.jobs.diagnosticSilenceCheck == 82800 && last('healthStatus') != 'offline'
 h.state.remove('diagnosticLastFrameMs')
+h.state.diagnosticLastMessageAt = 'not a timestamp'
+driver.diagnosticSilenceCheck()
+assert last('healthStatus') != 'offline'
+assert h.warnings.last().contains('last frame time is unknown')
 h.state.diagnosticLastMessageAt = new Date(nowMs - 90000000L).format("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", TimeZone.getTimeZone('UTC'))
 h.jobs.remove('diagnosticSilenceCheck')
 driver.updated()
@@ -203,7 +235,7 @@ assert h.state.diagnosticHealth == [status: 'online', timeouts: 0] && h.jobs.dia
 
 // Unknown identity: no commands.
 new GroovyShell(new Binding(driver: driver)).evaluate(
-    new File('tests/drivers/common/zwave_version_diagnostics_test.groovy'))
+    Path.of('tests/drivers/common/zwave_version_diagnostics_test.groovy').toUri())
 h.calls.clear()
 h.driver.binding.device.getDataValue = { null }
 assert !driver.refresh() && !driver.setHeatingSetpoint(21) && !driver.heat()

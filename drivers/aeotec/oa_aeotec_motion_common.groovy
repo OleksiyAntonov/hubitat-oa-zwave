@@ -1,5 +1,7 @@
 library(author: 'Local', name: 'aeotecMotionCommon', namespace: 'oa', description: 'Read-only Aeotec MultiSensor 6/7 reports and manual reads')
 
+// Called by the including driver.
+@SuppressWarnings('UnusedPrivateMethod')
 private void motionMetadata() {
     sensorMetadata()
     ['MotionSensor', 'TemperatureMeasurement', 'RelativeHumidityMeasurement',
@@ -10,6 +12,8 @@ private void motionMetadata() {
     command 'Diag Temperature: Get With Scale'
 }
 
+// Hook for oa.zwaveSensorCommon.
+@SuppressWarnings('UnusedPrivateMethod')
 private Map sensorProfile() {
     motionProfile() + [
         refreshExpected: ['motion', 'temperature', 'illuminance', 'humidity', 'ultravioletIndex'] +
@@ -24,17 +28,20 @@ private Map sensorProfile() {
 
 // device.currentValue() on a device without any stored state (fresh inclusion/driver change)
 // leaves a null currentStates placeholder that breaks the Hubitat device page; read stored states only.
+@SuppressWarnings(['CatchException', 'ReturnNullFromCatchBlock'])
 private def motionStoredState(String name) {
     if (!device) return null
     try {
         return device.getCurrentStates()?.find { it?.name == name }?.value
-    } catch (Exception ignored) {
+    } catch (Exception error) {
+        log.warn "Stored state ${name} could not be read: ${error.message}"
         return null
     }
 }
 
 // Removes a null powerSource placeholder left by earlier driver versions; the power source stays
 // unknown until parameter 9 is reported.
+@SuppressWarnings('CatchException')
 private void motionRepairPowerSourceState() {
     if (!device || state.powerSourcePlaceholderChecked || motionStoredState('powerSource') != null) return
     state.powerSourcePlaceholderChecked = true
@@ -77,6 +84,7 @@ private void motionPowerObserved(number, value) {
     log.info 'USB power observed: stale battery percentage removed; raw reports remain in batteryReportValue.'
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private List sensorRefreshCommands() {
     def commands = [motionGetCommand()]
     [[type: 1, scale: 0], [type: 3, scale: 1], [type: 5, scale: 0], [type: 27, scale: 0]].each {
@@ -107,6 +115,7 @@ private String temperatureGetWithScale() {
     return request.getJsonCMD(0x31, 'get', [1], 0x05)
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private Map sensorCommandVersions() {
     // V5 decodes the stable temperature/lux/humidity/UV report fields of V11.
     [0x20: 1, 0x30: motionProfile().generation == 6 ? 1 : 2, 0x31: 5,
@@ -145,6 +154,7 @@ private Boolean publishMotionByte(value) {
     return publishMotionState(value == 255)
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private Boolean publishSensorMeasurement(type, scale, value) {
     def sensors = [1: [name: 'temperature', units: [0: 'C', 1: 'F']],
         3: [name: 'illuminance', units: [1: 'lx'], min:0],
@@ -173,10 +183,12 @@ private Boolean publishMotionBattery(value) {
 
 def zwaveEvent(hubitat.zwave.commands.notificationv3.NotificationReport command) {
     diagnosticLegacyAlarmReport(command,0)
-    return publishMotionNotification(command.notificationType, command.event, command.eventParameter)
+    return publishMotionNotification(command.notificationType, command.event)
 }
 
-private Boolean publishMotionNotification(type, event, parameters) {
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
+private Boolean publishMotionNotification(type, event) {
     if (type != 7) {
         diagnosticIssue('unsupported', 'Notification is not Home Security; no motion inferred.')
         return null
@@ -190,6 +202,7 @@ private Boolean publishMotionNotification(type, event, parameters) {
 
 // Matches SmartThings Edge (Aeotec's own hub): cover-removed and product-moved set tamper,
 // which clears 10 seconds after the latest event; any Home Security idle clears motion and tamper.
+@SuppressWarnings('UnusedPrivateMethod')
 private void motionPreferences() {
     input name: 'tamperClearSeconds', type: 'number', range: '10..3600', defaultValue: 10,
         title: 'Tamper auto-clear (seconds)',
@@ -321,6 +334,8 @@ def motionTamperClear() {
     diagnosticPublish(name: 'tamper', value: 'clear')
 }
 
+// The shared parser handles a null result as an unhandled entry.
+@SuppressWarnings(['UnusedPrivateMethod', 'BooleanMethodReturnsNull'])
 private Boolean sensorSpecificJson(Map message, Map entry) {
     if (entry.request instanceof Map) {
         if (message.cc == 0x30 && message.cmd == 3 &&

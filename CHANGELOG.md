@@ -47,3 +47,10 @@ package uses [Semantic Versioning](https://semver.org/). See
   that Hubitat forwards as property `Any` without `ccSpecific` metadata. It no
   longer logs `Unsupported … property=Any` and `Unconfirmed` for its own
   motion recovery read, and it no longer repeats that read every 10 minutes.
+- `oa@aeotec-radiator-thermostat` does not send duplicate pending setpoint
+  requests or count missing setpoint confirmations as node health failures.
+- `oa.zwaveSensorCommon` no longer counts valid standalone Wake Up Interval
+  Report destinations as unsupported sensor value updates.
+- `oa@steinel-l810` flags missing own reports even when the scheduler does
+  not call it. The local check sends no commands; fallback illuminance
+  reads still require the scheduler.

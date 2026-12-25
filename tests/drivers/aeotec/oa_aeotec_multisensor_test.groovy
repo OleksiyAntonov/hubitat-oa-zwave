@@ -114,6 +114,11 @@ def makeReport = { type, fields ->
     driver.run()
     assert currentValueMisses.isEmpty()
     assert !driver.motionUsbPowered() && currentValueMisses.isEmpty()
+    def readStoredStates = deviceMock.getCurrentStates
+    deviceMock.getCurrentStates = { -> throw new IllegalStateException('State read unavailable') }
+    assert driver.motionStoredState('powerSource') == null
+    assert warnings.last().contains('State read unavailable')
+    deviceMock.getCurrentStates = readStoredStates
     driver.motionRepairPowerSourceState()
     driver.motionRepairPowerSourceState()
     assert deletedStates == ['powerSource'] && binding.state.powerSourcePlaceholderChecked

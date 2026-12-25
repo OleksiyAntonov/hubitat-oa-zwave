@@ -1,5 +1,7 @@
 library(author: 'Local', name: 'zwaveSensorCommon', namespace: 'oa', description: 'Read-only sensor transport, manual reads and Z-Wave JS envelopes')
 
+// Called by the including driver or its product library.
+@SuppressWarnings('UnusedPrivateMethod')
 private void sensorMetadata() {
     diagnosticMetadata()
     command 'Diag Parameter: Read All'
@@ -11,14 +13,19 @@ private void sensorMetadata() {
     if (sensorProfile().wakeUpTimeout) wakeUpMetadata()
 }
 
+// Hooks for oa.zwaveWakeUpDiagnostics.
+@SuppressWarnings('UnusedPrivateMethod')
 private boolean wakeUpDiagnosticsAllowed() {
     return matchingSensorDevice() && sensorProfile().wakeUpTimeout
 }
 
+@SuppressWarnings('UnusedPrivateMethod')
 private int wakeUpDiagnosticsTimeout() {
     return sensorProfile().wakeUpTimeout
 }
 
+// Null means the Wake Up interval cannot be set.
+@SuppressWarnings(['UnusedPrivateMethod', 'ReturnsNullInsteadOfEmptyCollection'])
 private Map wakeUpIntervalSetLimits() {
     return sensorProfile().wakeUpTimeout ? sensorProfile().wakeUpIntervalLimits : null
 }
@@ -33,6 +40,8 @@ private boolean matchingSensorDevice() {
     return values.collect { String.format(Locale.ROOT, '%04X', it) }.join('/') == sensorProfile().fingerprint
 }
 
+// Hook for oa.zwaveDiagnostics; null denies access for an unrecognized device.
+@SuppressWarnings(['UnusedPrivateMethod', 'ReturnsNullInsteadOfEmptyCollection'])
 private Map diagnosticToolsProfile() {
     if (!matchingSensorDevice()) return null
     def profile = sensorProfile()
@@ -241,6 +250,8 @@ def zwaveEvent(hubitat.zwave.commands.configurationv1.ConfigurationReport comman
     return recordSensorParameter(command.parameterNumber, command.scaledConfigurationValue)
 }
 
+// Included drivers use null for Supervision No Support and false for Fail.
+@SuppressWarnings(['UnusedPrivateMethod', 'BooleanMethodReturnsNull'])
 private Boolean sensorMeasurement(Map sensors,type,scale,value) {
     if (!(type instanceof Number) || type.intValue() != type ||
         !(scale instanceof Number) || scale.intValue() != scale) {
@@ -261,6 +272,8 @@ private Boolean sensorMeasurement(Map sensors,type,scale,value) {
     return diagnosticPublish(name:sensor.name,value:value,unit:sensor.units[scale.intValue()])
 }
 
+// Invalid JSON is diagnosed and discarded; there is no result.
+@SuppressWarnings('ReturnNullFromCatchBlock')
 private def parseSensorJson(String description) {
     def message
     try {
@@ -348,7 +361,12 @@ private def parseSensorJson(String description) {
             return
         }
         def specific = entry.metadata instanceof Map ? entry.metadata.ccSpecific : null
-        if (message.ep == 0 && message.cc == 0x31 && message.cmd == 5 && specific instanceof Map) {
+        if (message.cc == 0x84 && message.cmd == 0x06 && entry.property == 'controllerNodeId') {
+            // Without a linked interval read this is only destination metadata, not a sensor report.
+            if (message.ep != 0 || entry.propertyKey != null || !diagnosticInteger(entry.newValue, 1, 232)) {
+                diagnosticIssue('invalid', 'Invalid Wake Up Interval Report destination.')
+            }
+        } else if (message.ep == 0 && message.cc == 0x31 && message.cmd == 5 && specific instanceof Map) {
             publishSensorMeasurement(specific.sensorType, specific.scale, entry.newValue)
         } else {
             def result = sensorProfile().extraJsonReports ? sensorSpecificJson(message, entry) : null
