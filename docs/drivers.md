@@ -28,7 +28,7 @@ select them manually in the device's **Type**. All product drivers also include
 | `oa@devolo-scene-switch` | devolo scene switch | `zwaveSensorCommon`, `zwaveButtonCommon` | |
 | `oa@devolo-smart-switch` | devolo smart switch (metering plug) | `zwavePowerCommon` | Yes |
 | `oa@fibaro-door-window` | Fibaro Door/Window Sensor | `zwaveSensorCommon`, `zwaveContactCommon` | |
-| `oa@fibaro-smart-plug` | Fibaro Wall Plug | `zwavePowerCommon` | |
+| `oa@fibaro-smart-plug` | Fibaro Wall Plug; raw Notification codes in `lastNotification` | `zwavePowerCommon` | |
 | `oa@mcohome-a8-9` | MCOHome A8-9 multi-sensor | `zwaveSensorCommon` | |
 | `oa@mcohome-co2-observer` | MCOHome MH9-CO2 | `zwaveSensorCommon` | Yes |
 | `oa@qubino-flush-2-relays` | Qubino Flush 2 Relays | `zwaveSensorCommon`, `zwavePowerCommon`, `qubinoRelayCommon` | Yes |

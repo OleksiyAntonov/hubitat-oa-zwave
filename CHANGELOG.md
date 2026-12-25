@@ -24,6 +24,10 @@ package uses [Semantic Versioning](https://semver.org/). See
 - Hubitat bundles `oa-zwave` and `oa-zwave-diagnostics`, built in CI and
   installed by Hubitat Package Manager.
 - Requirements, traceability matrix and documentation site.
+- `oa@fibaro-smart-plug` publishes the raw type, event and parameters of
+  each native Notification report in `lastNotification` and logs every report
+  without the per-minute limit, so a self-initiated switch-off can be traced to
+  the plug's report. The codes are not interpreted and do not change state.
 
 ### Changed
 

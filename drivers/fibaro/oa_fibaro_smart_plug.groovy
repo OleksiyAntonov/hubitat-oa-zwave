@@ -13,6 +13,7 @@ metadata {
         capability 'Refresh'
         attribute 'deviceFingerprint', 'string'
         attribute 'meterCommandClassVersion', 'number'
+        attribute 'lastNotification', 'string'
         command 'Diag Parameter: Read All'
         command 'Diag System: Get Version'
         attribute 'parameterValues', 'string'
@@ -295,7 +296,30 @@ def zwaveEvent(hubitat.zwave.commands.meterv2.MeterReport command) {
 }
 
 def zwaveEvent(hubitat.zwave.commands.notificationv3.NotificationReport command) {
-    diagnosticUnknownNativeNotification(command)
+    String detail = notificationDetail(command)
+    if (detail == null) {
+        diagnosticUnknownNativeNotification(command)
+        return
+    }
+    diagnosticLegacyAlarmReport(command, 0)
+    // Raw codes only: the reviewed sources do not document this plug's notification meanings.
+    sendEvent(name: 'lastNotification', value: detail,
+        descriptionText: "Notification report ${detail}; switch state is taken only from switch reports")
+    // Not diagnosticIssue: its per-minute log limit would hide a notification arriving right after another.
+    String message = "Native Notification ${detail} is not interpreted by this driver; device state unchanged."
+    diagnosticCount('unsupported')
+    sendEvent(name: 'diagnosticLastIssue', value: "unsupported: ${message}")
+    log.warn message
+}
+
+private String notificationDetail(command) {
+    def type = command.notificationType
+    def event = command.event
+    if (!diagnosticInteger(type, 0, 255) || !diagnosticInteger(event, 0, 255)) return null
+    def parameters = command.eventParameter instanceof List ? command.eventParameter : []
+    if (!parameters.every { diagnosticInteger(it, 0, 255) }) return null
+    String hex = parameters ? parameters.collect { String.format(Locale.ROOT, '0x%02X', it.intValue()) }.join(' ') : 'none'
+    String.format(Locale.ROOT, 'type 0x%02X event 0x%02X parameters %s', type.intValue(), event.intValue(), hex)
 }
 
 def zwaveEvent(hubitat.zwave.Command command) {

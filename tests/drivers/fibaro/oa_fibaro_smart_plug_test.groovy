@@ -7,7 +7,7 @@ def loader = new GroovyClassLoader()
            HubMultiAction(List commands, Object protocol) { this.commands = commands }
        }''',
     'package hubitat.device; enum Protocol { ZWAVE }',
-    'package hubitat.zwave.commands.notificationv3; class NotificationReport { Short v1AlarmType, v1AlarmLevel }',
+    'package hubitat.zwave.commands.notificationv3; class NotificationReport { Short v1AlarmType, v1AlarmLevel, notificationType, event; List<Short> eventParameter }',
     '''
     package hubitat.zwave.commands.crc16encapv1
     class Crc16Encap { Short commandClass, command; List<Short> data }
@@ -171,6 +171,20 @@ driver.parse('notification')
 assert binding.state.legacyAlarmObservations['0'].alarmType.value == 8
 assert binding.state.legacyAlarmObservations['0'].alarmLevel.value == 9
 assert events.isEmpty()
+parsed.notification = loader.loadClass('hubitat.zwave.commands.notificationv3.NotificationReport').newInstance(
+    notificationType: 8, event: 6, eventParameter: [(short) 1, (short) 255])
+driver.parse('notification')
+assert events.size() == 1 && events[0].name == 'lastNotification'
+assert events[0].value == 'type 0x08 event 0x06 parameters 0x01 0xFF'
+assert logs.last().level == 'warn' && logs.last().text.contains('Native Notification type 0x08 event 0x06')
+assert !events.any { it.name == 'switch' }
+events.clear()
+parsed.notification = loader.loadClass('hubitat.zwave.commands.notificationv3.NotificationReport').newInstance(
+    notificationType: 4, event: 2)
+driver.parse('notification')
+assert events*.value == ['type 0x04 event 0x02 parameters none']
+assert logs.last().text == 'Native Notification type 0x04 event 0x02 parameters none is not interpreted by this driver; device state unchanged.'
+events.clear()
 driver.metaClass.zwaveSecureEncap = { String command -> "secure ${command}" }
 driver.metaClass.delayBetween = { List commands, Integer delay ->
     delays << delay
