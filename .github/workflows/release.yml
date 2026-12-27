@@ -16,14 +16,14 @@ jobs:
   # Checks the release tag and every requirement, then runs make check,
   # including the Groovy tests and the bundles.
   build:
-    uses: OleksiyAntonov/belaypin/.github/workflows/reusable-release-build.yml@v0.3.0
+    uses: OleksiyAntonov/belaypin/.github/workflows/reusable-release-build.yml@v0.4.0
 
   # Maintainer approval of the environment gates every publishing step. The
   # bundle locations in packageManifest.json point to these release assets;
   # the documentation, which serves the manifest to HPM, is published last.
   publish:
     needs: build
-    uses: OleksiyAntonov/belaypin/.github/workflows/reusable-publish.yml@v0.3.0
+    uses: OleksiyAntonov/belaypin/.github/workflows/reusable-publish.yml@v0.4.0
     permissions:
       contents: write
       pages: write

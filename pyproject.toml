@@ -13,7 +13,7 @@ dependencies = []
 
 [dependency-groups]
 # Requirements traceability and versioning (published on PyPI).
-process = ["belaypin==0.3.0"]
+process = ["belaypin==0.4.0"]
 test = [
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
@@ -130,6 +130,7 @@ prefixes = ["NFR-LEG"]
 [tool.belaypin.audit]
 repository = "OleksiyAntonov/hubitat-oa-zwave"
 reviewer = "OleksiyAntonov"
+extra-make-targets = ["test-groovy"]
 
 # HPM reads the version from the manifest; `scripts/manifest.py` derives the
 # bundle locations and dateReleased from it.
