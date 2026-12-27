@@ -18,12 +18,11 @@ CI_GROUPS ?= --all-groups
 # The version-diagnostics test is a shared contract run by the driver tests.
 GROOVY_TESTS := $(shell find tests -name '*_test.groovy' ! -name zwave_version_diagnostics_test.groovy | sort)
 
-.PHONY: help setup ci-deps lint markdownlint spell format typecheck reuse test test-groovy \
-	traceability traceability-check audit build docs docs-serve check clean \
+.PHONY: help setup ci-deps lint markdownlint spell format typecheck reuse test test-groovy build traceability traceability-check audit docs docs-serve check clean \
 	version-show version-check version-bump version-major version-minor version-patch
 
 help: ## Show available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-21s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-20s %s\n", $$1, $$2}'
 
 setup: ## Create the virtual environment with locked development dependencies
 	$(UV) sync --python $(PY)
@@ -68,6 +67,9 @@ $(GROOVY_DIR)/bin/groovy:
 	echo "$(GROOVY_SHA256)  build/$$zip" | shasum -a 256 -c -; \
 	unzip -q -o "build/$$zip" -d build; rm "build/$$zip"; touch "$@"
 
+build: ## Build the Hubitat bundles into dist/
+	$(UV) run python scripts/build_bundle.py --output dist
+
 traceability: ## Regenerate the system and component traceability matrices
 	$(UV) run belaypin trace
 	$(UV) run python scripts/traceability.py
@@ -100,9 +102,6 @@ version-minor: ## Bump the MINOR version (new feature)
 
 version-patch: ## Bump the PATCH version (bug fix)
 	@$(MAKE) --no-print-directory version-bump PART=patch
-
-build: ## Build the Hubitat bundles into dist/
-	$(UV) run python scripts/build_bundle.py --output dist
 
 docs: ## Build the documentation site (warnings are errors)
 	$(UV) run sphinx-build -W --keep-going -b html docs docs/_build/html
