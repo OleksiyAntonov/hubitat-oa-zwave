@@ -41,7 +41,7 @@ Counts cover only the listed cases, not overall release or hardware readiness.
 | [oa-fibaro-smart-plug](#oa-fibaro-smart-plug) | 1 | 1 | 0 | 0 | 0 |
 | [oa-mcohome-a8-9](#oa-mcohome-a8-9) | 2 | 1 | 0 | 1 | 0 |
 | [oa-mcohome-co2-observer](#oa-mcohome-co2-observer) | 1 | 1 | 0 | 0 | 0 |
-| [oa-qubino-flush-1-relay](#oa-qubino-flush-1-relay) | 2 | 1 | 0 | 1 | 0 |
+| [oa-qubino-flush-1-relay](#oa-qubino-flush-1-relay) | 3 | 2 | 0 | 1 | 0 |
 | [oa-qubino-flush-2-relays](#oa-qubino-flush-2-relays) | 1 | 1 | 0 | 0 | 0 |
 | [oa-qubino-relay-common](#oa-qubino-relay-common) | 1 | 1 | 0 | 0 | 0 |
 | [oa-qubino-smart-plug](#oa-qubino-smart-plug) | 1 | 1 | 0 | 0 | 0 |
@@ -295,7 +295,8 @@ Design: `drivers/qubino/oa_qubino_flush_1_relay.groovy`.
 | Requirement | Scope | Status | Evidence or gap |
 | --- | --- | --- | --- |
 | FR-DRV-001, FR-DRV-003, FR-LIB-004 | Root relay, power freshness, I2/I3 inputs, endpoint-4 temperature and guarded configuration in the fixture | Verified | `tests/drivers/qubino/oa_qubino_flush_1_relay_test.groovy` |
-| FR-DRV-001 | Installed-unit fingerprint, firmware scope of manual v2.2 (SW S6) and endpoint numbering with I2 or I3 disabled | Open | Read the fingerprint and firmware of a real unit and observe its endpoint reports before treating the profile as field-verified. |
+| FR-DRV-001 | Installed-unit fingerprint `0159/0002/0052` | Verified | Read-only hub node details of one unit: hardware 1, firmware 6.10, protocol 4.38, non-secure inclusion. |
+| FR-DRV-001 | Reports through the driver on a real unit, and endpoint numbering with I2 or I3 disabled | Open | The observed unit was included without Multi Channel endpoints; observe driver reports and a unit included with inputs enabled. |
 
 ## oa-qubino-flush-2-relays
 

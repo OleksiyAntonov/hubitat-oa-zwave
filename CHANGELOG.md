@@ -28,7 +28,8 @@ package uses [Semantic Versioning](https://semver.org/). See
   `0159/0002/0052`): root relay with W/kWh, a power freshness watchdog with a
   single read-only Get, optional TS temperature (endpoint 4), I2/I3 input
   states on endpoints 2/3 and guarded manual configuration from the user-approved
-  manual v2.2 (SW S6). The installed-unit fingerprint is still to be confirmed.
+  manual v2.2 (SW S6). The fingerprint is confirmed on an installed unit
+  (hardware 1, firmware 6.10).
 - `oa@fibaro-smart-plug` publishes the raw type, event and parameters of
   each native Notification report in `lastNotification` and logs every report
   without the per-minute limit, so a self-initiated switch-off can be traced to

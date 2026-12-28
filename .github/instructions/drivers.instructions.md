@@ -1302,8 +1302,9 @@ Run `test/qubino/oa_qubino_relay_test.groovy` for both products.
 
 The user approved the Flush 1 Relay PLUS manual v2.2 (valid for SW S6) and
 the Europe manual ZMNHAD1 (`ZC10-18015974`) on 2026-12-28. The fingerprint
-`0159/0002/0052` comes from Z-Wave JS and Hubitat's built-in match; confirm it
-and the firmware on a real unit before calling the profile field-verified.
+`0159/0002/0052` is confirmed on one installed unit (hardware 1, firmware 6.10),
+which was included without Multi Channel endpoints; driver reports on real
+hardware are still to be observed before calling the profile field-verified.
 Read All covers parameters 1-3, 10-12, 15, 30, 40, 42, 63, 100, 101, 110 and
 120 as raw values. Manual Set accepts 1-3, 11, 15, 30, 40, 42, 110 and 120 with
 their documented sizes and ranges; 10 (2 bytes in the manual, 1 byte in
