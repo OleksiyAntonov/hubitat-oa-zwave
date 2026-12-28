@@ -3,6 +3,8 @@ library(author:'Local',name:'qubinoRelayCommon',namespace:'oa',description:'Exac
 // Flush 1 Relay: one relay (root/EP1), inputs I2/I3 on EP2/EP3 and the optional TS sensor on EP4.
 private boolean qubinoFlush1() { qubinoProfile().flush1 == true }
 
+// Hook called by the including driver or the shared sensor/diagnostics libraries.
+@SuppressWarnings('UnusedPrivateMethod')
 private void qubinoMetadata() {
     sensorMetadata()
     capability 'Refresh'
@@ -32,6 +34,8 @@ private void qubinoMetadata() {
     }
 }
 
+// Hook called by the including driver or the shared sensor/diagnostics libraries.
+@SuppressWarnings('UnusedPrivateMethod')
 private Map sensorProfile() {
     def profile = qubinoProfile()
     profile + [endpoints:profile.dual ? [0,1,2,3] : (qubinoFlush1() ? [0,1,2,3,4] : [0]),
@@ -41,6 +45,8 @@ private Map sensorProfile() {
         refreshTimeout:profile.dual ? 36 : 33,extraJsonReports:true]
 }
 
+// Hook called by the including driver or the shared sensor/diagnostics libraries.
+@SuppressWarnings('UnusedPrivateMethod')
 private Map sensorCommandVersions() {
     // V1 Switch Binary consumes only the shared current-value field of V2.
     [0x20:1,0x25:1,0x31:5,0x32:4,0x60:4,0x70:1,0x98:1,0x6C:1] + (qubinoFlush1() ? [0x30:1] : [:])
@@ -52,6 +58,8 @@ private String qubinoFrame(int endpoint,command) {
         bitAddress:false).encapsulate(command).format()
 }
 
+// Hook called by the including driver or the shared sensor/diagnostics libraries.
+@SuppressWarnings('UnusedPrivateMethod')
 private List sensorRefreshCommands() {
     return qubinoRefreshCommands(qubinoProfile().dual ? [1,2] : [0])
 }
@@ -89,12 +97,16 @@ private def qubinoSwitchCommand(int endpoint,int value) {
     },1000)
 }
 
+// Hook called by the including driver or the shared sensor/diagnostics libraries.
+@SuppressWarnings('UnusedPrivateMethod')
 private void qubinoPreferences() {
     input name:'powerFreshnessMinutes', type:'number', title:'Relay power freshness limit (minutes)', defaultValue:15,
         range:'3..1440', description:'A relay power value older than two thirds of this limit is read once (read-only Gets); ' +
             'after the limit, the power status is marked incomplete.'
 }
 
+// addChildDevice raises hub-specific exception types; a failure is logged and the parent keeps working.
+@SuppressWarnings('CatchException')
 private void qubinoEnsureChildren() {
     if (!qubinoProfile().dual) return
     [1,2].each { endpoint ->
@@ -335,6 +347,8 @@ private Boolean qubinoEndpointEvent(hubitat.zwave.commands.switchbinaryv1.Switch
 private Boolean qubinoEndpointEvent(hubitat.zwave.commands.basicv1.BasicReport command,int endpoint) {
     return publishQubinoSwitch(endpoint,command.value)
 }
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean qubinoEndpointEvent(hubitat.zwave.commands.meterv4.MeterReport command,int endpoint) {
     if (command.scale2 != null && command.scale2 != 0) {
         diagnosticIssue('unsupported','Extended meter scale is not supported.')
@@ -345,6 +359,8 @@ private Boolean qubinoEndpointEvent(hubitat.zwave.commands.meterv4.MeterReport c
 private Boolean qubinoEndpointEvent(hubitat.zwave.commands.sensormultilevelv5.SensorMultilevelReport command,int endpoint) {
     return publishQubinoTemperature(endpoint,command.sensorType,command.scale,command.scaledSensorValue)
 }
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean qubinoEndpointEvent(hubitat.zwave.Command command,int endpoint) {
     if (qubinoFlush1() && endpoint in [2,3]) {
         if (command.class.name == 'hubitat.zwave.commands.notificationv3.NotificationReport') {
@@ -375,6 +391,8 @@ private String qubinoAttribute(int endpoint,String suffix) {
     return null
 }
 
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean publishQubinoSwitch(int endpoint,value) {
     String name = qubinoAttribute(endpoint,'Switch')
     if (!name) {
@@ -392,6 +410,8 @@ private Boolean publishQubinoSwitch(int endpoint,value) {
     return true
 }
 
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean publishQubinoMeter(int endpoint,type,rate,scale,value) {
     def scales = qubinoProfile().dual || qubinoFlush1() ? [0,2] : [0,2,4,5]
     if (type != 1 || rate != 1 || !(scale instanceof Number) || scale.intValue() != scale ||
@@ -435,7 +455,11 @@ private Boolean publishQubinoMeter(int endpoint,type,rate,scale,value) {
     return true
 }
 
+// Hook called by the including driver or the shared sensor/diagnostics libraries.
+@SuppressWarnings('UnusedPrivateMethod')
 private Boolean publishSensorMeasurement(type,scale,value) { publishQubinoTemperature(0,type,scale,value) }
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean publishQubinoTemperature(int endpoint,type,scale,value) {
     def endpoints = qubinoProfile().dual ? [0,3] : (qubinoFlush1() ? [0,4] : [])
     if (!(endpoint in endpoints) || type != 1 || (scale != 0 && scale != 1)) {
@@ -452,6 +476,8 @@ private Boolean publishQubinoTemperature(int endpoint,type,scale,value) {
 // I2/I3 report the notification type chosen by parameter 100/101 (manual v2.2): type -> "detected" event.
 private Map qubinoInputEvents() { [1:2,2:2,3:2,4:2,5:2,7:8] }
 
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean publishQubinoInput(int endpoint,boolean active) {
     if (!qubinoFlush1() || !(endpoint in [2,3])) {
         diagnosticIssue('unsupported','Input report is not from input endpoint 2 or 3.')
@@ -460,6 +486,8 @@ private Boolean publishQubinoInput(int endpoint,boolean active) {
     return diagnosticPublish(name:"endpoint${endpoint}Input".toString(),value:active ? 'active' : 'inactive')
 }
 
+// Null maps to Supervision No Support rather than Fail.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean qubinoInputNotification(int endpoint,type,event) {
     if (!diagnosticInteger(type,0,255) || !diagnosticInteger(event,0,255)) {
         diagnosticIssue('invalid','Invalid input notification type or event.')
@@ -473,6 +501,8 @@ private Boolean qubinoInputNotification(int endpoint,type,event) {
     return publishQubinoInput(endpoint,event.intValue() == detected)
 }
 
+// The shared parser handles a null result as an unhandled entry.
+@SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean qubinoInputJson(Map message,Map entry,int endpoint) {
     if (entry.notificationEvent instanceof Map) {
         return qubinoInputNotification(endpoint,entry.notificationEvent.type,entry.notificationEvent.event)
@@ -488,6 +518,8 @@ private Boolean qubinoInputJson(Map message,Map entry,int endpoint) {
     return null
 }
 
+// Hook for oa.zwaveSensorCommon; the shared parser handles a null result as an unhandled entry.
+@SuppressWarnings(['UnusedPrivateMethod', 'BooleanMethodReturnsNull'])
 private Boolean sensorSpecificJson(Map message,Map entry) {
     int endpoint = message.ep.intValue()
     if (qubinoFlush1() && endpoint in [2,3]) return qubinoInputJson(message,entry,endpoint)
