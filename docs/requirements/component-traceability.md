@@ -41,6 +41,7 @@ Counts cover only the listed cases, not overall release or hardware readiness.
 | [oa-fibaro-smart-plug](#oa-fibaro-smart-plug) | 1 | 1 | 0 | 0 | 0 |
 | [oa-mcohome-a8-9](#oa-mcohome-a8-9) | 2 | 1 | 0 | 1 | 0 |
 | [oa-mcohome-co2-observer](#oa-mcohome-co2-observer) | 1 | 1 | 0 | 0 | 0 |
+| [oa-qubino-flush-1-relay](#oa-qubino-flush-1-relay) | 2 | 1 | 0 | 1 | 0 |
 | [oa-qubino-flush-2-relays](#oa-qubino-flush-2-relays) | 1 | 1 | 0 | 0 | 0 |
 | [oa-qubino-relay-common](#oa-qubino-relay-common) | 1 | 1 | 0 | 0 | 0 |
 | [oa-qubino-smart-plug](#oa-qubino-smart-plug) | 1 | 1 | 0 | 0 | 0 |
@@ -287,6 +288,15 @@ Design: `drivers/mcohome/oa_mcohome_co2_observer.groovy`.
 | --- | --- | --- | --- |
 | FR-DRV-005, FR-LIB-004 | CO2 decoding, tracked reads and explicit read-only probe | Verified | `tests/drivers/mcohome/oa_mcohome_co2_observer_test.groovy` |
 
+## oa-qubino-flush-1-relay
+
+Design: `drivers/qubino/oa_qubino_flush_1_relay.groovy`.
+
+| Requirement | Scope | Status | Evidence or gap |
+| --- | --- | --- | --- |
+| FR-DRV-001, FR-DRV-003, FR-LIB-004 | Root relay, power freshness, I2/I3 inputs, endpoint-4 temperature and guarded configuration in the fixture | Verified | `tests/drivers/qubino/oa_qubino_flush_1_relay_test.groovy` |
+| FR-DRV-001 | Installed-unit fingerprint, firmware scope of manual v2.2 (SW S6) and endpoint numbering with I2 or I3 disabled | Open | Read the fingerprint and firmware of a real unit and observe its endpoint reports before treating the profile as field-verified. |
+
 ## oa-qubino-flush-2-relays
 
 Design: `drivers/qubino/oa_qubino_flush_2_relays.groovy`.
@@ -301,7 +311,7 @@ Design: `drivers/qubino/oa_qubino_relay_common.groovy`.
 
 | Requirement | Scope | Status | Evidence or gap |
 | --- | --- | --- | --- |
-| FR-LIB-004 | Root/endpoint isolation and meter handling across both profiles | Verified | `tests/drivers/qubino/oa_qubino_relay_test.groovy` |
+| FR-LIB-004 | Root/endpoint isolation and meter handling across the three profiles | Verified | `tests/drivers/qubino/oa_qubino_relay_test.groovy`, `tests/drivers/qubino/oa_qubino_flush_1_relay_test.groovy` |
 
 ## oa-qubino-smart-plug
 

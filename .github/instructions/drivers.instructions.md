@@ -111,7 +111,8 @@ Verified group lists are Shelly Wave 1PM/PM Mini, Steinel L 810, Aeotec
 MultiSensor 6/7, Smart Switch 7 and ZWA002, ABUS SHLM10000/SHRM10000, Devolo
 MT02792, Fibaro FGWPx-102 fingerprints `010F/0602/1001` and `010F/0602/1003`
 (each independently documented), Qubino Flush 2
-Relays and Qubino Smart Plug 16A `0159/0002/0054` (groups 1-3), Aeotec WallMote
+Relays, Qubino Flush 1 Relay `0159/0002/0052` (groups 1-9) and Qubino Smart
+Plug 16A `0159/0002/0054` (groups 1-3), Aeotec WallMote
 Quad
 `0086/0002/0082` (groups 1-9), Aeotec Range Extender 6 `0086/0004/0075`
 (group 1). The A8-9 `015F/A803/1352` lists only Lifeline group 1, read-only:
@@ -122,7 +123,7 @@ Manual parameter Set is enabled for Shelly parameters 36/39, the source-reviewed
 Steinel parameters, Devolo 1-9, Aeotec ZWA002 parameters 1, 2, 4, 16, 80-82,
 WallMote Quad parameters 1-4 and 39, Range Extender 6 parameters 82 and 254,
 and the exact-fingerprint MultiSensor 6/7,
-Smart Switch 7, Qubino Flush 2 and Qubino Smart Plug rules below. A8-9
+Smart Switch 7, Qubino Flush 1, Flush 2 and Qubino Smart Plug rules below. A8-9
 `015F/A803/1352` also permits manual writes only for parameters 1-5 and 7-9
 at the documented one-byte sizes/ranges, parameter 6 at two bytes, and 10-18
 at two bytes with values 0 or 35-32767, under the user-authorized exception
@@ -1215,8 +1216,9 @@ Association access is read-only Lifeline group 1. Run
 
 ## Qubino relay drivers
 
-Keep `oa@qubino-smart-plug` (`0159/0002/0054`) and
-`oa@qubino-flush-2-relays` (`0159/0002/0051`) separate. Both include
+Keep `oa@qubino-smart-plug` (`0159/0002/0054`),
+`oa@qubino-flush-2-relays` (`0159/0002/0051`) and
+`oa@qubino-flush-1-relay` (`0159/0002/0052`) separate. All three include
 `oa.qubinoRelayCommon` from `drivers/qubino/oa_qubino_relay_common.groovy`,
 after the diagnostics/version/sensor libraries. The user approved Smart Plug
 reads and guarded writes from the Z-Wave Europe ZMNHYD1 manual (HW2/FW3.00,
@@ -1297,6 +1299,32 @@ relay.
 V4 Meter Get uses import `0x40 | (scale << 3)` and `scale2: 0`; W scale 2,
 kWh scale 0. Preserve meter type/rate/scale and JSON endpoint context.
 Run `test/qubino/oa_qubino_relay_test.groovy` for both products.
+
+The user approved the Flush 1 Relay PLUS manual v2.2 (valid for SW S6) and
+the Europe manual ZMNHAD1 (`ZC10-18015974`) on 2026-12-28. The fingerprint
+`0159/0002/0052` comes from Z-Wave JS and Hubitat's built-in match; confirm it
+and the firmware on a real unit before calling the profile field-verified.
+Read All covers parameters 1-3, 10-12, 15, 30, 40, 42, 63, 100, 101, 110 and
+120 as raw values. Manual Set accepts 1-3, 11, 15, 30, 40, 42, 110 and 120 with
+their documented sizes and ranges; 10 (2 bytes in the manual, 1 byte in
+Z-Wave JS), 12 (32535 versus 32536), 63 (contradictory NO/NC text) and 100/101
+(change the endpoint structure and need exclusion/re-inclusion) stay blocked.
+Root groups 1-9 are available for guarded association diagnostics.
+
+Flush 1 switches its single relay at the root; root and endpoint 1 reports
+both publish `switch`, `power` and `energy` (W and kWh only, no V/A). The
+freshness watchdog of the Flush 2 applies to that relay with `powerStatus`
+(Incomplete/Fresh/Stale) instead of a total; it reads once at two thirds of
+`powerFreshnessMinutes` and never polls again until a new report. Flush 1 is not
+an `oa@queryscheduler` device: `schedulerPoll` answers `Skipped: unsupported
+identity`. Endpoints 2 and 3 publish `endpoint2Input`/`endpoint3Input` as
+active/inactive from Sensor Binary values 0/255 or from the documented
+notification (type 7 event 8, types 1-5 event 2, event 0 idle); other events and
+root input reports stay unknown. The manual names endpoint 2 as I2 and 3 as I3
+when both are enabled; numbering with only one enabled is unverified, so the
+attributes are named after the endpoint, not the input. TS temperature is
+accepted from endpoint 4 or the root, and `Temperature: Read` targets
+endpoint 4. Run `tests/drivers/qubino/oa_qubino_flush_1_relay_test.groovy`.
 
 ## MCOHome CO2 protocol observer
 

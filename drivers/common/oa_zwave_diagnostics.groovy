@@ -123,6 +123,16 @@ private Map diagnosticApprovedProfile(String fingerprint, boolean confirmed1001 
             42:[size:2,ranges:[[0,32535]]], 43:[size:2,ranges:[[0,32535]]],
             110:[size:2,ranges:[[1,100],[1001,1100],[32536,32536]]],
             120:[size:1,ranges:[[0,127]]]]],
+        // User-approved Flush 1 Relay PLUS manual v2.2 (SW S6) and Europe manual ZC10-18015974: root groups 1-9.
+        // Blocked: 10 (2 vs 1 byte across sources), 12 (32535/32536), 63 (contradictory NO/NC text),
+        // 100/101 (change endpoints and require exclusion/re-inclusion).
+        '0159/0002/0052': [groups:(1..9).toList(), writes:[
+            1:[size:1,ranges:[[0,1]]], 2:[size:1,ranges:[[0,1]]], 3:[size:1,ranges:[[0,1]]],
+            11:[size:2,ranges:[[0,32535]]], 15:[size:1,ranges:[[0,1]]],
+            30:[size:1,ranges:[[0,1]]], 40:[size:1,ranges:[[0,100]]],
+            42:[size:2,ranges:[[0,32535]]],
+            110:[size:2,ranges:[[1,100],[1001,1100],[32536,32536]]],
+            120:[size:1,ranges:[[0,127]]]]],
         '0159/0002/0054': [groups:[1,2,3], writes:[
             11:[size:2,ranges:[[0,32535]]], 12:[size:2,ranges:[[0,32535]]],
             30:[size:1,ranges:[[0,1]]], 40:[size:1,ranges:[[0,100]]],

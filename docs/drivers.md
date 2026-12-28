@@ -31,6 +31,7 @@ select them manually in the device's **Type**. All product drivers also include
 | `oa@fibaro-smart-plug` | Fibaro Wall Plug; raw Notification codes in `lastNotification` | `zwavePowerCommon` | |
 | `oa@mcohome-a8-9` | MCOHome A8-9 multi-sensor | `zwaveSensorCommon` | |
 | `oa@mcohome-co2-observer` | MCOHome MH9-CO2 | `zwaveSensorCommon` | Yes |
+| `oa@qubino-flush-1-relay` | Qubino Flush 1 Relay (ZMNHAD1) | `zwaveSensorCommon`, `zwavePowerCommon`, `qubinoRelayCommon` | |
 | `oa@qubino-flush-2-relays` | Qubino Flush 2 Relays | `zwaveSensorCommon`, `zwavePowerCommon`, `qubinoRelayCommon` | Yes |
 | `oa@qubino-smart-plug` | Qubino Smart Plug | `zwaveSensorCommon`, `zwavePowerCommon`, `qubinoRelayCommon` | |
 | `oa@shelly-power-meter` | Shelly Wave power meter | `shellyPowerCommon`, `zwavePowerCommon` | |

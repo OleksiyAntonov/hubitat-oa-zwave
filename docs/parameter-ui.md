@@ -195,6 +195,15 @@ events before picking a publication strategy. See the
 | 1 | 2 | CO₂ threshold (ppm) | Named; do not infer the current alarm threshold from notifications |
 | 2–4, 255 | — | Undocumented probe values | Raw only through the existing read-only developer probe |
 
+## Qubino Flush 1 Relay (ZMNHAD1)
+
+| ID | Bytes | Proposed display | Decision |
+| --- | --- | --- | --- |
+| 1–3, 11, 15, 30 | 1, 1, 1, 2, 1, 1 | Input I1 switch type, I2/I3 contact type, auto-off, timer units and restore | Advanced; manual v2.2 is for SW S6, confirm installed firmware scope |
+| 40, 42, 110, 120 | 1, 2, 2, 1 | Meter threshold/interval, temperature offset/reporting | Advanced; exact manual options and installed firmware scope required |
+| 10, 12, 63 | 2, 2, 1 | All-switch size conflict, auto-on range text, contradictory NO/NC text | Hold; current write blocks remain |
+| 100, 101 | 1, 1 | I2/I3 endpoint type | Hold; changes the endpoint structure and needs exclusion and re-inclusion |
+
 ## Qubino Flush 2 Relays (ZMNHBD1)
 
 | ID | Bytes | Proposed display | Decision |

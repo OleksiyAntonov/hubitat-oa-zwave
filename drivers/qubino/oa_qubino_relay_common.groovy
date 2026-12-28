@@ -1,5 +1,8 @@
 library(author:'Local',name:'qubinoRelayCommon',namespace:'oa',description:'Exact-model Qubino switch/meter reports with separate relay endpoints')
 
+// Flush 1 Relay: one relay (root/EP1), inputs I2/I3 on EP2/EP3 and the optional TS sensor on EP4.
+private boolean qubinoFlush1() { qubinoProfile().flush1 == true }
+
 private void qubinoMetadata() {
     sensorMetadata()
     capability 'Refresh'
@@ -19,6 +22,11 @@ private void qubinoMetadata() {
         attribute 'totalPowerStatus','string'
         command 'Temperature: Read'
         diagnosticSchedulerMetadata('Suspend own freshness reads for 30-86400 s and read due relays.')
+    } else if (qubinoFlush1()) {
+        ['Switch','PowerMeter','EnergyMeter','TemperatureMeasurement'].each { capability it }
+        attribute 'powerStatus','string'
+        [2,3].each { attribute "endpoint${it}Input",'string' }
+        command 'Temperature: Read'
     } else {
         ['Switch','PowerMeter','EnergyMeter','VoltageMeasurement','CurrentMeter'].each { capability it }
     }
@@ -26,7 +34,7 @@ private void qubinoMetadata() {
 
 private Map sensorProfile() {
     def profile = qubinoProfile()
-    profile + [endpoints:profile.dual ? [0,1,2,3] : [0],
+    profile + [endpoints:profile.dual ? [0,1,2,3] : (qubinoFlush1() ? [0,1,2,3,4] : [0]),
         refreshExpected:profile.dual ?
             ['relay1Switch','relay1Power','relay1Energy','relay2Switch','relay2Power','relay2Energy'] :
             ['switch','power','energy'],
@@ -35,7 +43,7 @@ private Map sensorProfile() {
 
 private Map sensorCommandVersions() {
     // V1 Switch Binary consumes only the shared current-value field of V2.
-    [0x20:1,0x25:1,0x31:5,0x32:4,0x60:4,0x70:1,0x98:1,0x6C:1]
+    [0x20:1,0x25:1,0x31:5,0x32:4,0x60:4,0x70:1,0x98:1,0x6C:1] + (qubinoFlush1() ? [0x30:1] : [:])
 }
 
 private String qubinoFrame(int endpoint,command) {
@@ -84,7 +92,7 @@ private def qubinoSwitchCommand(int endpoint,int value) {
 private void qubinoPreferences() {
     input name:'powerFreshnessMinutes', type:'number', title:'Relay power freshness limit (minutes)', defaultValue:15,
         range:'3..1440', description:'A relay power value older than two thirds of this limit is read once (read-only Gets); ' +
-            'after the limit, the total power is marked incomplete.'
+            'after the limit, the power status is marked incomplete.'
 }
 
 private void qubinoEnsureChildren() {
@@ -172,10 +180,13 @@ def installed() { qubinoSetup() }
 def updated() { qubinoSetup() }
 
 private void qubinoSetup() {
-    if (!qubinoProfile().dual) return
+    if (!qubinoProfile().dual && !qubinoFlush1()) return
     qubinoEnsureChildren()
     qubinoPowerFreshnessTimeout(true)
 }
+
+// Flush 2 sums relays 1/2; Flush 1 tracks its single relay under key 0 (root and EP1 are the same relay).
+private List qubinoFreshnessEndpoints() { qubinoProfile().dual ? [1,2] : [0] }
 
 private long qubinoPowerMaxAge() {
     def minutes = settings?.powerFreshnessMinutes
@@ -188,13 +199,13 @@ private BigDecimal qubinoRelaySum(Map readings) {
 
 // Steady loads may not report (power thresholds, periodic reports disabled): read an ageing relay once before it goes stale.
 def qubinoPowerFreshnessTimeout(boolean pollMissing = false) {
-    if (!qubinoProfile().dual) return
+    if (!qubinoProfile().dual && !qubinoFlush1()) return
     def readings = state.qubinoPowerReadings instanceof Map ? state.qubinoPowerReadings : [:]
     long timestamp = now()
     long maxAge = qubinoPowerMaxAge()
     long pollAge = (long) (maxAge * 2 / 3)
     def missing = [], stale = [], deadlines = [], poll = []
-    [1,2].each { endpoint ->
+    qubinoFreshnessEndpoints().each { endpoint ->
         def reading = readings[endpoint.toString()]
         if (!(reading instanceof Map) || !(reading.value instanceof Number) ||
             !(reading.at instanceof Number)) {
@@ -215,7 +226,11 @@ def qubinoPowerFreshnessTimeout(boolean pollMissing = false) {
         }
     }
     state.qubinoPowerReadings = readings
-    if (missing || stale) {
+    if (qubinoFlush1()) {
+        sendEvent(name:'powerStatus',value:missing ? 'Incomplete: no relay power report yet; last power is not current.' :
+            (stale ? 'Stale: no relay power report within the freshness limit; last power is not current.' :
+                'Fresh: the latest relay power report is within the freshness limit.'))
+    } else if (missing || stale) {
         sendEvent(name:'totalPowerStatus',value:"Incomplete: missing endpoints ${missing ?: 'none'}; stale endpoints ${stale ?: 'none'}. Last power is not current.")
     } else {
         sendEvent(name:'power',value:qubinoRelaySum(readings),unit:'W')
@@ -288,16 +303,17 @@ private boolean schedulerLeaseActive() {
 }
 
 def "Temperature: Read"() {
-    if (!matchingSensorDevice() || !qubinoProfile().dual) {
-        log.warn 'Temperature read refused: supported Flush 2 Relays identity required.'
+    if (!matchingSensorDevice() || !(qubinoProfile().dual || qubinoFlush1())) {
+        log.warn 'Temperature read refused: supported Flush 1 or Flush 2 Relays identity required.'
         return
     }
-    return zwaveSecureEncap(qubinoFrame(3,zwave.sensorMultilevelV5.sensorMultilevelGet(sensorType:1,scale:0)))
+    return zwaveSecureEncap(qubinoFrame(qubinoFlush1() ? 4 : 3,zwave.sensorMultilevelV5.sensorMultilevelGet(sensorType:1,scale:0)))
 }
 
 def zwaveEvent(hubitat.zwave.commands.multichannelv4.MultiChannelCmdEncap command) {
-    if (!qubinoProfile().dual || command.bitAddress || command.destinationEndPoint != 0 ||
-        !(command.sourceEndPoint instanceof Number) || !(command.sourceEndPoint.intValue() in [0,1,2,3])) {
+    def sources = qubinoProfile().dual ? [0,1,2,3] : (qubinoFlush1() ? [0,1,2,3,4] : [])
+    if (!sources || command.bitAddress || command.destinationEndPoint != 0 ||
+        !(command.sourceEndPoint instanceof Number) || !(command.sourceEndPoint.intValue() in sources)) {
         diagnosticIssue('unsupported','Unsupported multi-channel addressing; no relay state inferred.')
         return null
     }
@@ -330,6 +346,19 @@ private Boolean qubinoEndpointEvent(hubitat.zwave.commands.sensormultilevelv5.Se
     return publishQubinoTemperature(endpoint,command.sensorType,command.scale,command.scaledSensorValue)
 }
 private Boolean qubinoEndpointEvent(hubitat.zwave.Command command,int endpoint) {
+    if (qubinoFlush1() && endpoint in [2,3]) {
+        if (command.class.name == 'hubitat.zwave.commands.notificationv3.NotificationReport') {
+            return qubinoInputNotification(endpoint,command.notificationType,command.event)
+        }
+        if (command.class.name == 'hubitat.zwave.commands.sensorbinaryv1.SensorBinaryReport') {
+            def value = command.sensorValue
+            if (value != 0 && value != 255) {
+                diagnosticIssue('invalid','Invalid binary input value.')
+                return false
+            }
+            return publishQubinoInput(endpoint,value == 255)
+        }
+    }
     if (command.class.name == 'hubitat.zwave.commands.notificationv3.NotificationReport') {
         diagnosticUnknownNativeNotification(command,endpoint)
         return null
@@ -339,6 +368,7 @@ private Boolean qubinoEndpointEvent(hubitat.zwave.Command command,int endpoint) 
 }
 
 private String qubinoAttribute(int endpoint,String suffix) {
+    if (qubinoFlush1()) return endpoint in [0,1] ? suffix.toLowerCase(Locale.ROOT) : null
     if (!qubinoProfile().dual) return endpoint == 0 ? suffix.toLowerCase(Locale.ROOT) : null
     if (endpoint == 0) return "root${suffix}".toString()
     if (endpoint == 1 || endpoint == 2) return "relay${endpoint}${suffix}".toString()
@@ -363,7 +393,7 @@ private Boolean publishQubinoSwitch(int endpoint,value) {
 }
 
 private Boolean publishQubinoMeter(int endpoint,type,rate,scale,value) {
-    def scales = qubinoProfile().dual ? [0,2] : [0,2,4,5]
+    def scales = qubinoProfile().dual || qubinoFlush1() ? [0,2] : [0,2,4,5]
     if (type != 1 || rate != 1 || !(scale instanceof Number) || scale.intValue() != scale ||
         !scales.contains(scale.intValue())) {
         diagnosticIssue('unsupported','Meter is not a supported electric import measurement for this model.')
@@ -380,6 +410,12 @@ private Boolean publishQubinoMeter(int endpoint,type,rate,scale,value) {
         return false
     }
     diagnosticPublish(name:name,value:value,unit:measurement.unit)
+    if (qubinoFlush1() && scale == 2) {
+        def readings = state.qubinoPowerReadings instanceof Map ? state.qubinoPowerReadings : [:]
+        readings['0'] = [value:value,at:now()]
+        state.qubinoPowerReadings = readings
+        qubinoPowerFreshnessTimeout()
+    }
     if (qubinoProfile().dual && endpoint in [1,2]) {
         qubinoPublishChild(endpoint,[name:measurement.name,value:value,unit:measurement.unit])
         if (scale == 2) {
@@ -401,8 +437,8 @@ private Boolean publishQubinoMeter(int endpoint,type,rate,scale,value) {
 
 private Boolean publishSensorMeasurement(type,scale,value) { publishQubinoTemperature(0,type,scale,value) }
 private Boolean publishQubinoTemperature(int endpoint,type,scale,value) {
-    if (!qubinoProfile().dual || (endpoint != 0 && endpoint != 3) ||
-        type != 1 || (scale != 0 && scale != 1)) {
+    def endpoints = qubinoProfile().dual ? [0,3] : (qubinoFlush1() ? [0,4] : [])
+    if (!(endpoint in endpoints) || type != 1 || (scale != 0 && scale != 1)) {
         diagnosticIssue('unsupported','Report cannot establish the optional temperature sensor measurement.')
         return null
     }
@@ -413,8 +449,48 @@ private Boolean publishQubinoTemperature(int endpoint,type,scale,value) {
     return diagnosticPublish(name:'temperature',value:value,unit:scale == 0 ? 'C' : 'F')
 }
 
+// I2/I3 report the notification type chosen by parameter 100/101 (manual v2.2): type -> "detected" event.
+private Map qubinoInputEvents() { [1:2,2:2,3:2,4:2,5:2,7:8] }
+
+private Boolean publishQubinoInput(int endpoint,boolean active) {
+    if (!qubinoFlush1() || !(endpoint in [2,3])) {
+        diagnosticIssue('unsupported','Input report is not from input endpoint 2 or 3.')
+        return null
+    }
+    return diagnosticPublish(name:"endpoint${endpoint}Input".toString(),value:active ? 'active' : 'inactive')
+}
+
+private Boolean qubinoInputNotification(int endpoint,type,event) {
+    if (!diagnosticInteger(type,0,255) || !diagnosticInteger(event,0,255)) {
+        diagnosticIssue('invalid','Invalid input notification type or event.')
+        return false
+    }
+    def detected = qubinoInputEvents()[type.intValue()]
+    if (detected == null || !(event.intValue() in [0,detected])) {
+        diagnosticIssue('unsupported',"Input notification type ${type} event ${event} is not a documented I2/I3 state; no input state inferred.")
+        return null
+    }
+    return publishQubinoInput(endpoint,event.intValue() == detected)
+}
+
+private Boolean qubinoInputJson(Map message,Map entry,int endpoint) {
+    if (entry.notificationEvent instanceof Map) {
+        return qubinoInputNotification(endpoint,entry.notificationEvent.type,entry.notificationEvent.event)
+    }
+    if (entry.request instanceof Map) return null
+    def specific = entry.metadata instanceof Map ? entry.metadata.ccSpecific : null
+    if (message.cc == 0x30 && message.cmd == 3 && entry.property == 'Any' && entry.newValue instanceof Boolean) {
+        return publishQubinoInput(endpoint,entry.newValue)
+    }
+    if (message.cc == 0x71 && message.cmd == 5 && specific instanceof Map && entry.containsKey('newValue')) {
+        return qubinoInputNotification(endpoint,specific.notificationType,entry.newValue)
+    }
+    return null
+}
+
 private Boolean sensorSpecificJson(Map message,Map entry) {
     int endpoint = message.ep.intValue()
+    if (qubinoFlush1() && endpoint in [2,3]) return qubinoInputJson(message,entry,endpoint)
     if (entry.request instanceof Map) {
         def response = entry.response
         if (message.cc == 0x25 && message.cmd == 3 && entry.request.args == [] &&
