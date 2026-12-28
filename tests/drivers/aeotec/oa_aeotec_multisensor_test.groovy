@@ -332,6 +332,26 @@ def makeReport = { type, fields ->
         assert events.size() == before
     }
     before = events.size()
+    def wakeIntervalUpdate = { value, endpoint, propertyKey ->
+        groovy.json.JsonOutput.toJson([cc: 132, cmd: 6, ep: endpoint, values: [
+            [commandClass: 132, endpoint: endpoint, property: 'wakeUpInterval',
+             propertyKey: propertyKey, newValue: value]]])
+    }
+    int unsupportedWake = binding.state.diagnosticCounters?.unsupported ?: 0
+    int invalidWake = binding.state.diagnosticCounters?.invalid ?: 0
+    int sendsBeforeWake = hubCommands.size()
+    def jobsBeforeWake = jobs.clone()
+    long pendingBeforeWake = 1795200030000L
+    binding.state.motionRecoveryPending = pendingBeforeWake
+    driver.parse(wakeIntervalUpdate(3600, 0, null))
+    assert (binding.state.diagnosticCounters?.unsupported ?: 0) == unsupportedWake + (generation == 6 ? 0 : 1)
+    if (generation == 6) {
+        [wakeIntervalUpdate(0x1000000, 0, null), wakeIntervalUpdate(3600, 1, null),
+         wakeIntervalUpdate(3600, 0, 'other')].each { driver.parse(it) }
+        assert (binding.state.diagnosticCounters?.invalid ?: 0) == invalidWake + 3
+    }
+    assert events.size() == before && hubCommands.size() == sendsBeforeWake && jobs == jobsBeforeWake
+    assert binding.state.remove('motionRecoveryPending') == pendingBeforeWake
     assert debugLogs.isEmpty()
     binding.state.diagnosticDebugUntil = 1795200000000L + 1
     driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"commandClass":113,"endpoint":0,"property":"other","newValue":7}]}')

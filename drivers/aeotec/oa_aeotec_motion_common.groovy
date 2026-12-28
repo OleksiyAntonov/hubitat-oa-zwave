@@ -389,6 +389,15 @@ private Boolean sensorSpecificJson(Map message, Map entry) {
     if (message.cc == 0x80 && message.cmd == 3 && entry.property == 'level') {
         return publishMotionBattery(entry.newValue)
     }
+    if (motionProfile().generation == 6 && message.cc == 0x84 && message.cmd == 6 &&
+        entry.property == 'wakeUpInterval') {
+        if (message.ep != 0 || entry.propertyKey != null || !diagnosticInteger(entry.newValue, 0, 0xFFFFFF)) {
+            diagnosticIssue('invalid', 'Invalid MultiSensor 6 Wake Up Interval Report value.')
+        } else {
+            diagnosticDebug 'Ignoring MultiSensor 6 Wake Up interval metadata outside diagnostics.'
+        }
+        return false
+    }
     aeotecJsonContext(message, entry)
     return null
 }

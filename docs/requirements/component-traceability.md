@@ -120,7 +120,7 @@ Design: `drivers/aeotec/oa_aeotec_motion_common.groovy`.
 
 | Requirement | Scope | Status | Evidence or gap |
 | --- | --- | --- | --- |
-| FR-LIB-004 | Shared motion and environmental report handling | Verified | `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` |
+| FR-LIB-004 | Shared motion and environmental reports; valid MultiSensor 6 Wake Up interval metadata has no sensor or recovery side effects | Verified | `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` |
 
 ## oa-aeotec-multisensor-6
 

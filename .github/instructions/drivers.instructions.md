@@ -789,7 +789,10 @@ unconditional polling and software motion-clear timers out of these drivers.
 Guarded manual
 association diagnostics use only each model's confirmed association groups.
 USB-powered units need no driver-created sleeping/wake-up queue or interval
-writes. A Battery Report does not establish the power source. Decode power
+writes. MultiSensor 6 accepts valid root Z-Wave JS `wakeUpInterval` updates
+as debug-only metadata, with no state publication, motion recovery
+completion, or commands. Invalid interval updates remain diagnostics.
+A Battery Report does not establish the power source. Decode power
 only from observed parameter 9 on model 6 (0 or 2 USB, 256/257 battery) or
 parameter
 10 on model 7 (1 USB, 0 battery); omit unknown modes, preserving raw

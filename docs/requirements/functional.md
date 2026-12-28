@@ -29,6 +29,10 @@ requirements per driver.
 | FR-LIB-004 | The family libraries (`zwaveSensorCommon`, `zwaveContactCommon`, `zwaveButtonCommon`, `zwaveLightingCommon`, `zwavePowerCommon`, `aeotecMotionCommon`, `qubinoRelayCommon`, `shellyPowerCommon`) shall validate the exact device identity, decode only documented reports within model-scoped units and bounds, and leave undocumented or out-of-range values unknown. | Accurate state without guesses. | High | T | Verified | STK-001 |
 | FR-LIB-005 | When Hubitat rejects a driver-initiated Z-Wave send with `IllegalStateException` (for example "Z-Wave is unavailable" while its Z-Wave stack restarts), `oa.zwaveDiagnostics` shall end the pending request as `Not sent` without a timeout, leave node health and its timeout counter unchanged, keep polling due times and send no retry. | A command that never reached the radio is not evidence of an unresponsive node. | High | T | Implemented | STK-001, STK-004 |
 
+For FR-LIB-004, the MultiSensor 6 shall treat root `wakeUpInterval` value
+updates from Wake Up Interval Report as metadata, not sensor state or motion
+recovery evidence. It shall flag malformed updates without sending commands.
+
 ## Drivers
 
 | ID | Requirement | Rationale | Prio | Verif. | Status | Source |
@@ -64,7 +68,7 @@ requirements per driver.
 | FR-LIB-001 | `drivers/**` libraries, `scripts/build_bundle.py` include resolution | `tests/scripts/test_build_bundle.py::test_repository_bundles`, `tests/scripts/test_build_bundle.py::test_unknown_include_fails` |
 | FR-LIB-002 | `drivers/common/oa_zwave_diagnostics.groovy` | `tests/drivers/common/zwave_diagnostics_test.groovy` |
 | FR-LIB-003 | `drivers/common/oa_zwave_version_diagnostics.groovy`, `drivers/common/oa_zwave_wake_up_diagnostics.groovy` | `tests/drivers/common/zwave_version_diagnostics_test.groovy` (shared contract used by the driver tests), `tests/drivers/abus/oa_abus_smoke_test.groovy` |
-| FR-LIB-004 | `drivers/common/*_common.groovy`, `drivers/aeotec/oa_aeotec_motion_common.groovy`, `drivers/qubino/oa_qubino_relay_common.groovy`, `drivers/shelly/oa_shelly_power_common.groovy` | Groovy driver tests under `tests/drivers/` |
+| FR-LIB-004 | `drivers/common/*_common.groovy`, `drivers/aeotec/oa_aeotec_motion_common.groovy`, `drivers/qubino/oa_qubino_relay_common.groovy`, `drivers/shelly/oa_shelly_power_common.groovy` | Groovy driver tests under `tests/drivers/`, including `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` for Wake Up metadata |
 | FR-LIB-005 | `diagnosticSendZwave` in `drivers/common/oa_zwave_diagnostics.groovy`, all driver-initiated sends | `tests/drivers/mcohome/oa_mcohome_co2_observer_test.groovy` |
 | FR-DRV-001 | Product drivers under `drivers/` | Groovy driver tests under `tests/drivers/` |
 | FR-DRV-002 | `oa.zwaveDiagnostics` command surface | `tests/drivers/common/zwave_diagnostics_test.groovy` |

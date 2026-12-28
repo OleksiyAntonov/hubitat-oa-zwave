@@ -43,6 +43,9 @@ package uses [Semantic Versioning](https://semver.org/). See
 
 ### Fixed
 
+- The Aeotec MultiSensor 6 no longer warns about valid Wake Up interval
+  metadata forwarded by Hubitat. It does not treat it as motion or change
+  the recovery behavior.
 - The Aeotec ZWA021 radiator thermostat publishes its temperature and
   setpoint units as `°C`/`°F` instead of `C`/`F`. Home Assistant showed the
   `thermostatSetpoint` sensor with the unrecognised unit `C`.

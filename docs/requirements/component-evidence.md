@@ -23,7 +23,7 @@ private links and raw captures out of this public repository.
 | drivers/aeotec/oa_aeotec_door_window_7.groovy | FR-DRV-001, FR-LIB-004 | Contact decoding and opt-in write guards | Verified | `tests/drivers/aeotec/oa_aeotec_door_window_7_test.groovy` |
 | drivers/aeotec/oa_aeotec_door_window_7.groovy | FR-DRV-001 | Installed-firmware applicability of the parameter definitions | Open | Resolve firmware and source scope before treating writes as generally applicable. |
 | drivers/aeotec/oa_aeotec_door_window_7_pro.groovy | FR-DRV-001, FR-LIB-004 | Pro contact decoding and gated profile | Verified | `tests/drivers/aeotec/oa_aeotec_door_window_7_test.groovy` |
-| drivers/aeotec/oa_aeotec_motion_common.groovy | FR-LIB-004 | Shared motion and environmental report handling | Verified | `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` |
+| drivers/aeotec/oa_aeotec_motion_common.groovy | FR-LIB-004 | Shared motion and environmental reports; valid MultiSensor 6 Wake Up interval metadata has no sensor or recovery side effects | Verified | `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` |
 | drivers/aeotec/oa_aeotec_multisensor_6.groovy | FR-DRV-003, FR-LIB-004 | Motion and sensor paths, including exclusion of reset triggers from reads | Verified | `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` |
 | drivers/aeotec/oa_aeotec_multisensor_7.groovy | FR-LIB-004 | Motion and sensor paths on the generation 7 profile | Verified | `tests/drivers/aeotec/oa_aeotec_multisensor_test.groovy` |
 | drivers/aeotec/oa_aeotec_radiator_thermostat.groovy | FR-DRV-007 | Child identity, mode commands and report-driven switch state in the stub hub | Verified | `tests/drivers/aeotec/oa_aeotec_radiator_thermostat_test.groovy` |

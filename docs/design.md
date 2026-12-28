@@ -71,6 +71,11 @@ before drivers and apps so that includes resolve during import.
 
 ## Safety design
 
+The Aeotec MultiSensor 6 handles valid root Wake Up interval updates only
+as debug metadata. They do not complete a motion recovery request or
+change any sensor state. Motion recovery still requires an actual motion
+report and retains the last-known state on timeout.
+
 Device configuration belongs to the user. The drivers never write parameters
 or associations implicitly (SR-001). Manual writes are restricted:
 
