@@ -16,7 +16,7 @@ def refresh() {
 }
 
 private Map deviceProfile() {
-    def profile = shellyProfile()
+    def profile = firmwareProfile(shellyProfile())
     String msr = device.getDataValue('MSR')?.trim()
     if (msr) {
         return msr.replace('-', '/').equalsIgnoreCase(profile.fingerprint) ? profile : null
@@ -29,6 +29,14 @@ private Map deviceProfile() {
     if (numbers.any { it > 0xFFFF }) return null
     return numbers.collect { String.format(Locale.ROOT, '%04X', it) }.join('/') == profile.fingerprint ?
         profile : null
+}
+
+// Without a version report the full list stays; removed parameters then time out as unknown.
+private Map firmwareProfile(Map profile) {
+    def removed = profile.removedParameters
+    String major = state.diagnosticFirmwareVersions?.getAt(0)?.tokenize('.')?.getAt(0)
+    if (!removed || !major?.isInteger() || major.toInteger() < removed.sinceMajor) return profile
+    return profile + [parameters: profile.parameters - removed.numbers]
 }
 
 private Map diagnosticToolsProfile() {

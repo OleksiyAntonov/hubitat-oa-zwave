@@ -41,6 +41,7 @@ private boolean parseVersionDiagnostics(String description) {
         }
         def hardware = response.containsKey('hardwareVersion') ? response.hardwareVersion : 'unknown'
         log.info "Version Info: node: ${request.nodeId}, endpoint: ${message.ep}, firmware version(s): ${response.firmwareVersions.join(' / ')}, protocol version: ${response.protocolVersion}, hardware: ${hardware}, library type: ${response.libraryType}"
+        state.diagnosticFirmwareVersions = response.firmwareVersions
         diagnosticReport('version')
     }
     completeVersionValueUpdates()
@@ -86,6 +87,7 @@ private void completeVersionValueUpdates() {
     state.remove('diagnosticVersionUpdates')
     def hardware = updates.containsKey('hardwareVersion') ? updates.hardwareVersion : 'unknown'
     log.info "Version Info: node: not reported, endpoint: 0, firmware version(s): ${updates.firmwareVersions.join(' / ')}, protocol version: ${updates.protocolVersion}, hardware: ${hardware}, library type: ${updates.libraryType} (delayed property update while request pending)"
+    state.diagnosticFirmwareVersions = updates.firmwareVersions
     diagnosticReport('version')
 }
 

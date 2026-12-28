@@ -244,6 +244,30 @@ expected.each { id ->
 assert events.last().value == 'Complete: all requested parameters reported.'
 assert scheduled.isEmpty()
 assert driver."Diag Parameter: Set"(120, 1, 1) == null
+assert driver."Diag Parameter: Set"(1, 1, 3) == null
+assert driver."Diag Parameter: Set"(1, 2, 1) == null
+assert driver."Diag Parameter: Set"(1, 1, 1) == ['secure:parameter:set:1:1:1', 'secure:parameter:get:1']
+reports.param = report('configurationv1.ConfigurationReport', [parameterNumber: 1, scaledConfigurationValue: 1])
+driver.parse('param')
+assert events.last().value == 'Parameter write confirmed: 1 = 1.'
+def reportFirmware = { List versions ->
+    driver.parse(groovy.json.JsonOutput.toJson([cc: 0x86, cmd: 0x12, ep: 0, values: [[
+        request: [methodName: 'get', nodeId: 86, args: []],
+        response: [libraryType: 3, protocolVersion: '7.19', firmwareVersions: versions, hardwareVersion: 1]]]]))
+}
+def readNumbers = {
+    def numbers = driver."Diag Parameter: Read All"()*.tokenize(':')*.last()*.toInteger()
+    driver.parametersReadTimeout()
+    numbers
+}
+reportFirmware(['12.9', '2.2'])
+assert readNumbers() == expected
+reportFirmware(['14.2', '2.2'])
+assert readNumbers() == expected - [91, 92, 93, 94]
+assert driver."Diag Parameter: Get"(91) == null
+binding.state.remove('diagnosticFirmwareVersions')
+assert readNumbers() == expected
+scheduled.clear()
 assert driver."Diag Parameter: Set"(39.5G, 1, 60) == null
 assert driver."Diag Parameter: Set"(39, 2, 60) == null
 assert driver."Diag Parameter: Set"(39, 1, 60.5) == null
@@ -304,6 +328,7 @@ driver.parse('param')
 assert events.isEmpty()
 assert binding.state.parametersPending == meterParameters
 driver.parametersReadTimeout()
+assert driver."Diag Parameter: Set"(1, 1, 1) == null
 assert driver."Diag Parameter: Set"(39, 1, 60) == ['secure:parameter:set:39:1:60', 'secure:parameter:get:39']
 reports.param = report('configurationv1.ConfigurationReport', [parameterNumber: 39, scaledConfigurationValue: 30])
 driver.parse('param')

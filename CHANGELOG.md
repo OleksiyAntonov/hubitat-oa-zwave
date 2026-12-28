@@ -46,9 +46,14 @@ package uses [Semantic Versioning](https://semver.org/). See
   `lastReportAt`, `lastReportType`, `reportReceivedAt`, `diagnosticCounters`)
   at most once per minute to reduce hub load; exact values remain in state.
   The per-driver `diagnosticServiceEventIntervalSeconds()` hook is removed.
+- `oa@shelly-power-switch` allows a manual write of Wave 1PM parameter 1 (SW
+  switch type, one byte, values 0-2). Parameters 36 and 39 are unchanged.
 
 ### Fixed
 
+- `oa@shelly-power-switch` no longer requests parameters 91-94 once
+  **Diag System: Get Version** has reported Wave 1PM firmware 13.0 or later,
+  which removed them. Without a version report the full list is still read.
 - The Aeotec MultiSensor 6 no longer warns about valid Wake Up interval
   metadata forwarded by Hubitat. It does not treat it as motion or change
   the recovery behavior.

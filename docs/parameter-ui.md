@@ -232,7 +232,8 @@ events before picking a publication strategy. See the
 | ID | Bytes | Proposed display | Decision |
 | --- | --- | --- | --- |
 | 36, 39 | 1 each | Power reporting controls | Advanced proposal; confirm this model's exact labels and bounds before exposing normal settings |
-| 1, 17, 19, 20, 23, 25, 91–94, 120, 201–203 | — | Other profile reads | Raw only until exact 1PM definitions are reviewed; do not copy PM Mini meanings |
+| 1 | 1 | SW switch type: 0 push button, 1 follow switch, 2 change on toggle (default) | Manual **Diag Parameter: Set** only; affects a switch wired to SW |
+| 17, 19, 20, 23, 25, 91–94, 120, 201–203 | — | Other profile reads | Raw only until exact 1PM definitions are reviewed; do not copy PM Mini meanings. Firmware 13.0 and later has no 91–94 |
 
 ## Steinel L 810
 

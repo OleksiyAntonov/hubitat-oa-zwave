@@ -194,6 +194,9 @@ private Map diagnosticApprovedProfile(String fingerprint, boolean confirmed1001 
         profile = profile + [writes:[
             36:[size:1,ranges:[[0,100]]], 39:[size:1,ranges:[[0,120]]]]]
     }
+    if (fingerprint == '0460/0002/0084') {
+        profile = profile + [writes:profile.writes + [1:[size:1,ranges:[[0,2]]]]]
+    }
     return profile ?: [:]
 }
 

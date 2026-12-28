@@ -119,7 +119,8 @@ Quad
 the Europe manual and Z-Wave JS (which includes `1352`) agree on it; groups
 from the South Korean source are not copied. Other group lists remain unverified
 and explicitly refuse, not evidence that the hardware lacks associations.
-Manual parameter Set is enabled for Shelly parameters 36/39, the source-reviewed
+Manual parameter Set is enabled for Shelly parameters 36/39, Shelly Wave 1PM
+`0460/0002/0084` parameter 1 (one byte, 0-2), the source-reviewed
 Steinel parameters, Devolo 1-9, Aeotec ZWA002 parameters 1, 2, 4, 16, 80-82,
 WallMote Quad parameters 1-4 and 39, Range Extender 6 parameters 82 and 254,
 and the exact-fingerprint MultiSensor 6/7,
@@ -133,7 +134,10 @@ ranges of the maintainer's reviewed profile (ZC10-18025991 and Fibaro v2.1
 manual); conflicting 31/43 and undocumented 250-253 remain blocked, and the
 21 <= 22 cross-parameter constraint is the user's responsibility. ZWA002
 parameter 3 retains its unresolved size/range conflict;
-reset parameters are not writable. Other devices/parameters remain explicitly
+reset parameters are not writable. Wave 1PM firmware 13.0 and later has no
+parameters 91-94: its product driver drops them from Read All and Get once
+**Diag System: Get Version** has reported such firmware; without a version
+report the full list stays. Other devices/parameters remain explicitly
 refused until individually reviewed. Writes can change reporting, safety,
 relay or motion behavior; the user must review the exact setting and perform
 each live change. No driver sends these commands automatically.

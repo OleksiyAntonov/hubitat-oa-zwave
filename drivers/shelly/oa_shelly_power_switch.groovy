@@ -24,7 +24,8 @@ metadata {
 
 private Map shellyProfile() {
     [fingerprint: '0460/0002/0084', relay: true,
-     parameters: [1, 17, 19, 20, 23, 25, 36, 39, 91, 92, 93, 94, 120, 201, 202, 203]]
+     parameters: [1, 17, 19, 20, 23, 25, 36, 39, 91, 92, 93, 94, 120, 201, 202, 203],
+     removedParameters: [sinceMajor: 13, numbers: [91, 92, 93, 94]]]
 }
 
 def on() {
