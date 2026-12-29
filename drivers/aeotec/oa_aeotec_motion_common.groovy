@@ -9,6 +9,7 @@ private void motionMetadata() {
      'Battery', 'PowerSource', 'Refresh'].each { capability it }
     attribute 'batteryReportValue', 'number'
     attribute 'motionRecoveryStatus', 'string'
+    attribute 'mainsStatus', 'string'
     command 'Diag Temperature: Get With Scale'
 }
 
@@ -189,6 +190,7 @@ def zwaveEvent(hubitat.zwave.commands.notificationv3.NotificationReport command)
 // Null maps to Supervision No Support rather than Fail.
 @SuppressWarnings('BooleanMethodReturnsNull')
 private Boolean publishMotionNotification(type, event) {
+    if (type == 8 && motionProfile().generation == 7) return publishMotionMains(event)
     if (type != 7) {
         diagnosticIssue('unsupported', 'Notification is not Home Security; no motion inferred.')
         return null
@@ -198,6 +200,19 @@ private Boolean publishMotionNotification(type, event) {
     if (event == 0) return publishMotionIdle()
     diagnosticIssue('unsupported', 'Unknown or ambiguous Home Security event; previous state retained.')
     return null
+}
+
+// Standard Power Management (type 8) mains events 2/3 observed from a USB-powered MultiSensor 7.
+// The ZWA024 manual does not document them, so they are recorded as observations only:
+// powerSource stays derived from parameter 10 and motion/climate state is unchanged.
+private Boolean publishMotionMains(event) {
+    if (!diagnosticInteger(event, 2, 3)) {
+        diagnosticIssue('invalid', 'Unknown Power Management mains event; mainsStatus unchanged.')
+        return false
+    }
+    String status = event.intValue() == 2 ? 'disconnected' : 'reconnected'
+    return diagnosticPublish(name: 'mainsStatus', value: status,
+        descriptionText: "Power Management notification: AC mains ${status}; powerSource unchanged.")
 }
 
 // Matches SmartThings Edge (Aeotec's own hub): cover-removed and product-moved set tamper,
@@ -360,7 +375,14 @@ private Boolean sensorSpecificJson(Map message, Map entry) {
     if (entry.notificationEvent instanceof Map) {
         def notification = entry.notificationEvent
         if (message.ep == 0 && notification.type == 7 && notification.event in [3, 9]) return publishMotionTamper()
+        if (message.ep == 0 && notification.type == 8 && motionProfile().generation == 7) {
+            return publishMotionMains(notification.event)
+        }
         return null
+    }
+    if (motionProfile().generation == 7 && message.cc == 0x71 && message.cmd == 5 && message.ep == 0 &&
+        entry.property == 'Power Management' && entry.propertyKey == 'Mains status') {
+        return publishMotionMains(entry.newValue)
     }
     if (message.cc == 0x30 && message.cmd == 3 && specific instanceof Map &&
         specific.sensorType == 12 && entry.newValue instanceof Boolean) {

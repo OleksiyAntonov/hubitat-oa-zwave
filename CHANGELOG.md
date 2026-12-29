@@ -14,6 +14,18 @@ package uses [Semantic Versioning](https://semver.org/). See
 
 ### Added
 
+- All drivers recognise Version V3 interview reports from Z-Wave JS: Z-Wave
+  Software Reports (CC 134, command 24) are logged as "Z-Wave Software Info"
+  and kept in driver state; Command Class and Capabilities Reports are
+  ignored as interview metadata instead of counted as unsupported.
+- `oa@aeotec-multisensor-7` publishes Power Management "Mains status"
+  notifications as `mainsStatus` (`disconnected`/`reconnected`); the
+  `powerSource` attribute is not changed.
+- `oa@shelly-power-switch` supports Wave 1PM firmware 13.0+ parameter 7
+  (detached mode, read and manual write of 0 or 1) and the
+  **Diag System: Reboot Device** command (parameter 117 = 1). Both require
+  **Diag System: Get Version** to have reported firmware 13.0 or later.
+
 - Development docs are built locally at commit time on `dev` and deployed
   from the static archive on push, without publishing HPM manifests.
 

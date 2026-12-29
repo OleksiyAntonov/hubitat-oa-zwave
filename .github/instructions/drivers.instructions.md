@@ -137,7 +137,11 @@ parameter 3 retains its unresolved size/range conflict;
 reset parameters are not writable. Wave 1PM firmware 13.0 and later has no
 parameters 91-94: its product driver drops them from Read All and Get once
 **Diag System: Get Version** has reported such firmware; without a version
-report the full list stays. Other devices/parameters remain explicitly
+report the full list stays. On such firmware the driver adds parameter 7
+(detached mode, 1 byte, 0 or 1) to Read All and Get and permits its manual
+write, and **Diag System: Reboot Device** sends 117 = 1 (no read-back; the
+result is unknown); both are refused without a reported firmware version of
+13.0 or later (Z-Wave JS `qnsw-001P16`). Other devices/parameters remain explicitly
 refused until individually reviewed. Writes can change reporting, safety,
 relay or motion behavior; the user must review the exact setting and perform
 each live change. No driver sends these commands automatically.

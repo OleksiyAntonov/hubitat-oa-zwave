@@ -73,7 +73,7 @@ def library = new File(sourceDir, 'oa_shelly_power_common.groovy').text
 def versionLibrary = new File('drivers/common/oa_zwave_version_diagnostics.groovy').text
 def diagnosticsLibrary = new File('drivers/common/oa_zwave_diagnostics.groovy').text
 def powerLibrary = new File('drivers/common/oa_zwave_power_common.groovy').text
-def loadDriver = { String family, List expectedCapabilities, List parameters ->
+def loadDriver = { String family, List expectedCapabilities, List parameters, List extraCommands = [] ->
     def file = new File(sourceDir, "oa_shelly_power_${family}.groovy")
     assert file.readLines().contains('#include oa.shellyPowerCommon')
     assert library.readLines().first().startsWith('library(')
@@ -113,7 +113,7 @@ def loadDriver = { String family, List expectedCapabilities, List parameters ->
     assert preferences*.name == ['startupRefreshEnabled'] && preferences[0].defaultValue == true
     assert commands == ['Diag Logging: Start', 'Diag Logging: Stop', 'Diag Counters: Reset Unsupported', 'Diag Parameter: Get',
         'Diag Parameter: Set', 'Diag Association: Count', 'Diag Association: Read',
-        'Diag Association: Add', 'Diag Association: Remove', 'Diag Health: Retry', 'Diag System: Get Version', 'Diag Parameter: Read All']
+        'Diag Association: Add', 'Diag Association: Remove', 'Diag Health: Retry', 'Diag System: Get Version', 'Diag Parameter: Read All'] + extraCommands
     assert commandInputs['Diag Parameter: Set']*.name == ['Parameter number', 'Size', 'Value']
     assert commandInputs['Diag Parameter: Set']*.type == ['NUMBER', 'NUMBER', 'NUMBER']
     assert attributes.findAll { key, value -> !(key in instance.diagnosticAttributeNames()) } == [parameterValues: 'string', parametersReadStatus: 'string', parameterWriteStatus: 'string'] +
@@ -124,7 +124,8 @@ def loadDriver = { String family, List expectedCapabilities, List parameters ->
     return instance
 }
 def expected = [1, 17, 19, 20, 23, 25, 36, 39, 91, 92, 93, 94, 120, 201, 202, 203]
-def driver = loadDriver('switch', ['Switch', 'PowerMeter', 'EnergyMeter', 'Refresh'], expected)
+def driver = loadDriver('switch', ['Switch', 'PowerMeter', 'EnergyMeter', 'Refresh'], ([7] + expected).sort(),
+    ['Diag System: Reboot Device'])
 
 reports.notification = report('securityv1.SecurityMessageEncapsulation', [
     payload: report('notificationv3.NotificationReport', [v1AlarmType:8,v1AlarmLevel:9])
@@ -260,13 +261,36 @@ def readNumbers = {
     driver.parametersReadTimeout()
     numbers
 }
+assert driver."Diag Parameter: Set"(7, 1, 1) == null
+assert driver."Diag System: Reboot Device"() == null
 reportFirmware(['12.9', '2.2'])
 assert readNumbers() == expected
+assert driver."Diag Parameter: Set"(7, 1, 1) == null
+assert driver."Diag System: Reboot Device"() == null
+assert warnings.last().startsWith('Reboot refused')
 reportFirmware(['14.2', '2.2'])
-assert readNumbers() == expected - [91, 92, 93, 94]
+def firmware14 = ([7] + expected - [91, 92, 93, 94]).sort()
+assert readNumbers() == firmware14
 assert driver."Diag Parameter: Get"(91) == null
+assert driver."Diag Parameter: Get"(7) == 'secure:parameter:get:7'
+driver.parametersReadTimeout()
+assert driver."Diag Parameter: Set"(7, 1, 2) == null
+assert driver."Diag Parameter: Set"(7, 2, 1) == null
+assert driver."Diag Parameter: Set"(117, 1, 1) == null
+assert driver."Diag Parameter: Set"(39, 1, 60) == ['secure:parameter:set:39:1:60', 'secure:parameter:get:39']
+assert driver."Diag System: Reboot Device"() == null
+driver.parameterWriteTimeout()
+assert driver."Diag Parameter: Set"(7, 1, 1) == ['secure:parameter:set:7:1:1', 'secure:parameter:get:7']
+reports.param = report('configurationv1.ConfigurationReport', [parameterNumber: 7, scaledConfigurationValue: 1])
+driver.parse('param')
+assert events.last().value == 'Parameter write confirmed: 7 = 1.'
+assert driver."Diag System: Reboot Device"() == 'secure:parameter:set:117:1:1'
+assert events.last() == [name: 'parameterWriteStatus',
+    value: 'Requested device reboot (parameter 117 = 1); no read-back is requested and the result is unknown.']
+assert !binding.state.parameterWritePending
 binding.state.remove('diagnosticFirmwareVersions')
 assert readNumbers() == expected
+assert driver."Diag Parameter: Set"(7, 1, 0) == null
 scheduled.clear()
 assert driver."Diag Parameter: Set"(39.5G, 1, 60) == null
 assert driver."Diag Parameter: Set"(39, 2, 60) == null
@@ -358,7 +382,8 @@ println 'Shelly startup state read tests passed.'
 // Failed-node health: five consecutive switch/refresh timeouts block commands until a frame arrives.
 identifiers.remove('MSR'); identifiers.deviceType = '2'; identifiers.deviceId = '132'
 binding.setVariable('settings', [:])
-def sw = loadDriver('switch', ['Switch', 'PowerMeter', 'EnergyMeter', 'Refresh'], expected)
+def sw = loadDriver('switch', ['Switch', 'PowerMeter', 'EnergyMeter', 'Refresh'], ([7] + expected).sort(),
+    ['Diag System: Reboot Device'])
 binding.state.clear(); scheduled.clear(); hubCommands.clear(); warnings.clear()
 def allEvents = []
 sw.metaClass.sendEvent = { Map event -> allEvents << event }

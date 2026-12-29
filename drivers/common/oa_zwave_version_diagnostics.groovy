@@ -17,7 +17,11 @@ private boolean parseVersionDiagnostics(String description) {
         diagnosticIssue('malformed', 'Invalid Z-Wave JS JSON response.')
         return true
     }
-    if (!(message instanceof Map) || message.cc != 0x86 || message.cmd != 0x12) return false
+    if (!(message instanceof Map) || message.cc != 0x86) return false
+    // Z-Wave JS interviews (inclusion, re-interview, firmware update) also deliver these reports.
+    if (message.cmd == 0x14 || message.cmd == 0x16) return versionInterviewReport(message)
+    if (message.cmd == 0x18) return versionSoftwareReport(message)
+    if (message.cmd != 0x12) return false
     if (message.ep != 0 || !(message.values instanceof List) || message.values.isEmpty()) {
         diagnosticIssue('invalid', 'Incomplete or unexpected version response; versions remain unknown.')
         return true
@@ -91,3 +95,60 @@ private void completeVersionValueUpdates() {
     diagnosticReport('version')
 }
 
+// Command Class and Capabilities Reports only feed the Z-Wave JS interview; nothing is published.
+private boolean versionInterviewReport(Map message) {
+    if (message.values != null && !(message.values instanceof List)) {
+        diagnosticIssue('invalid', 'Unexpected Version interview report shape; ignored.')
+        return true
+    }
+    diagnosticDebug "Version interview report (cmd=${message.cmd}, ep=${message.ep}) handled by Z-Wave JS; ignored."
+    return true
+}
+
+private Map versionSoftwareFields() {
+    [sdkVersion: 'SDK', applicationFrameworkAPIVersion: 'application framework API',
+     applicationFrameworkBuildNumber: 'application framework build', hostInterfaceVersion: 'host interface',
+     hostInterfaceBuildNumber: 'host interface build', zWaveProtocolVersion: 'Z-Wave protocol',
+     zWaveProtocolBuildNumber: 'Z-Wave protocol build', applicationVersion: 'application',
+     applicationBuildNumber: 'application build']
+}
+
+private boolean versionSoftwareValueValid(String property, value) {
+    if (property.endsWith('BuildNumber')) return diagnosticInteger(value, 0, 65535)
+    return value instanceof String && value ==~ /unused|[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}/
+}
+
+// Z-Wave Software Report (Version V3) arrives as a Get response or as unlinked value updates.
+private boolean versionSoftwareReport(Map message) {
+    def fields = versionSoftwareFields()
+    def received = [:]
+    boolean valid = message.ep == 0 && message.values instanceof List && !message.values.isEmpty()
+    if (valid) {
+        message.values.each { entry ->
+            def values = null
+            if (entry instanceof Map && entry.request instanceof Map) {
+                values = entry.response
+            } else if (entry instanceof Map && entry.commandClass == 0x86 && entry.endpoint == 0 &&
+                entry.property instanceof String && entry.containsKey('newValue')) {
+                values = [(entry.property): entry.newValue]
+            }
+            if (!(values instanceof Map) || values.isEmpty() || !values.every { key, value ->
+                fields.containsKey(key) && versionSoftwareValueValid(key, value) }) {
+                valid = false
+            } else {
+                received.putAll(values)
+            }
+        }
+    }
+    if (!valid) {
+        diagnosticIssue('invalid', 'Incomplete or unexpected Z-Wave Software report; software versions remain unknown.')
+        return true
+    }
+    def software = state.diagnosticZWaveSoftware instanceof Map ? state.diagnosticZWaveSoftware : [:]
+    software.putAll(received)
+    state.diagnosticZWaveSoftware = software
+    def text = fields.findAll { key, label -> received.containsKey(key) }.collect { key, label -> "${label}: ${received[key]}" }
+    log.info "Z-Wave Software Info: endpoint: 0, ${text.join(', ')}"
+    diagnosticReport('zwaveSoftware')
+    return true
+}

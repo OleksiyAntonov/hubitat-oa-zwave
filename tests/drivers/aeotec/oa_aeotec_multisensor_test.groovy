@@ -367,6 +367,37 @@ def makeReport = { type, fields ->
     debugLogs.clear()
     assert events.size() == before
 
+    // Power Management mains events (observed on a USB-powered MultiSensor 7) are recorded only.
+    def mainsUpdate = { value ->
+        groovy.json.JsonOutput.toJson([cc: 113, cmd: 5, ep: 0, values: [
+            [commandClass: 113, endpoint: 0, property: 'Power Management', propertyKey: 'Mains status',
+             metadata: [ccSpecific: [notificationType: 8]], newValue: value]]])
+    }
+    int unsupportedMains = binding.state.diagnosticCounters?.unsupported ?: 0
+    int invalidMains = binding.state.diagnosticCounters?.invalid ?: 0
+    def powerBefore = events.findAll { it.name == 'powerSource' }
+    int sendsBeforeMains = hubCommands.size()
+    driver.parse(mainsUpdate(2))
+    if (generation == 7) {
+        assert events.last().subMap(['name', 'value']) == [name: 'mainsStatus', value: 'disconnected']
+        driver.parse(mainsUpdate(3))
+        assert events.last().subMap(['name', 'value']) == [name: 'mainsStatus', value: 'reconnected']
+        driver.parse('{"cc":113,"cmd":5,"ep":0,"values":[{"notificationEvent":{"type":8,"event":2,"label":"Power Management","eventLabel":"AC mains disconnected"}}]}')
+        assert events.last().subMap(['name', 'value']) == [name: 'mainsStatus', value: 'disconnected']
+        driver.zwaveEvent(makeReport('notificationv3.NotificationReport', [notificationType: 8, event: 3]))
+        assert events.last().subMap(['name', 'value']) == [name: 'mainsStatus', value: 'reconnected']
+        int mainsEvents = events.size()
+        driver.parse(mainsUpdate(5))
+        assert events.size() == mainsEvents
+        assert (binding.state.diagnosticCounters?.invalid ?: 0) == invalidMains + 1
+        assert (binding.state.diagnosticCounters?.unsupported ?: 0) == unsupportedMains
+    } else {
+        assert events.size() == before
+        assert (binding.state.diagnosticCounters?.unsupported ?: 0) == unsupportedMains + 1
+    }
+    assert events.findAll { it.name == 'powerSource' } == powerBefore
+    assert hubCommands.size() == sendsBeforeMains
+    before = events.size()
     driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"request":{"methodName":"get","nodeId":209,"args":[1,0]},"response":15.3}]}')
     driver.parse('{"cc":49,"cmd":5,"ep":0,"values":[{"commandClass":49,"endpoint":0,"metadata":{"ccSpecific":{"sensorType":1,"scale":0}},"newValue":15.3}]}')
     assert debugLogs.isEmpty()

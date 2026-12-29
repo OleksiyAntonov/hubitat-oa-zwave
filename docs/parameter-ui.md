@@ -234,6 +234,8 @@ events before picking a publication strategy. See the
 | 36, 39 | 1 each | Power reporting controls | Advanced proposal; confirm this model's exact labels and bounds before exposing normal settings |
 | 1 | 1 | SW switch type: 0 push button, 1 follow switch, 2 change on toggle (default) | Manual **Diag Parameter: Set** only; affects a switch wired to SW |
 | 17, 19, 20, 23, 25, 91–94, 120, 201–203 | — | Other profile reads | Raw only until exact 1PM definitions are reviewed; do not copy PM Mini meanings. Firmware 13.0 and later has no 91–94 |
+| 7 | 1 | Detached mode: 0 normal (default), 1 output O detached from SW | Firmware 13.0 and later only, after **Diag System: Get Version**; read in Read All, manual **Diag Parameter: Set** 0 or 1 |
+| 117 | 1 | Device reboot: 1 reboots the device | Action, not a setting: **Diag System: Reboot Device** on firmware 13.0 and later; not read, no read-back |
 
 ## Steinel L 810
 

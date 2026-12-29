@@ -15,9 +15,12 @@ metadata {
         capability 'Refresh'
         command 'Diag System: Get Version'
         command 'Diag Parameter: Read All'
+        command 'Diag System: Reboot Device'
         attribute 'parameterValues', 'string'
         attribute 'parametersReadStatus', 'string'
-        shellyProfile().parameters.each { attribute "parameter${it}", 'number' }
+        (shellyProfile().parameters + shellyProfile().addedParameters.numbers).sort().each {
+            attribute "parameter${it}", 'number'
+        }
     }
     preferences { powerStartupPreferences() }
 }
@@ -25,7 +28,27 @@ metadata {
 private Map shellyProfile() {
     [fingerprint: '0460/0002/0084', relay: true,
      parameters: [1, 17, 19, 20, 23, 25, 36, 39, 91, 92, 93, 94, 120, 201, 202, 203],
-     removedParameters: [sinceMajor: 13, numbers: [91, 92, 93, 94]]]
+     removedParameters: [sinceMajor: 13, numbers: [91, 92, 93, 94]],
+     // Z-Wave JS qnsw-001P16: 7 detached mode (0 normal, 1 detached), 117 reboot (1 = reboot).
+     addedParameters: [sinceMajor: 13, numbers: [7], writes: [7: [size: 1, ranges: [[0, 1]]]],
+         rebootParameter: 117]]
+}
+
+def "Diag System: Reboot Device"() {
+    def parameter = deviceProfile()?.rebootParameter
+    if (!parameter) {
+        log.warn 'Reboot refused: requires a Wave 1PM whose Diag System: Get Version reported firmware 13.0 or later.'
+        return
+    }
+    if (state.parametersPending || state.parameterWritePending) {
+        log.warn 'Parameter operation already in progress; wait for its reports or timeout.'
+        return
+    }
+    def set = zwave.configurationV1.configurationSet(parameterNumber: parameter, size: 1, scaledConfigurationValue: 1)
+    String message = "Requested device reboot (parameter ${parameter} = 1); no read-back is requested and the result is unknown."
+    sendEvent(name: 'parameterWriteStatus', value: message)
+    log.warn message
+    return zwaveSecureEncap(diagnosticFrame(set))
 }
 
 def on() {

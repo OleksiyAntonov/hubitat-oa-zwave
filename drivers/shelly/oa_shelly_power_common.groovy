@@ -32,17 +32,29 @@ private Map deviceProfile() {
 }
 
 // Without a version report the full list stays; removed parameters then time out as unknown.
+// Added parameters and the reboot action need a reported firmware version.
 private Map firmwareProfile(Map profile) {
-    def removed = profile.removedParameters
     String major = state.diagnosticFirmwareVersions?.getAt(0)?.tokenize('.')?.getAt(0)
-    if (!removed || !major?.isInteger() || major.toInteger() < removed.sinceMajor) return profile
-    return profile + [parameters: profile.parameters - removed.numbers]
+    if (!major?.isInteger()) return profile
+    int firmware = major.toInteger()
+    def result = profile
+    def removed = profile.removedParameters
+    if (removed && firmware >= removed.sinceMajor) {
+        result = result + [parameters: result.parameters - removed.numbers]
+    }
+    def added = profile.addedParameters
+    if (added && firmware >= added.sinceMajor) {
+        result = result + [parameters: (result.parameters + added.numbers).sort(),
+            firmwareWrites: added.writes ?: [:], rebootParameter: added.rebootParameter]
+    }
+    return result
 }
 
 private Map diagnosticToolsProfile() {
     def profile = deviceProfile()
     if (!profile) return null
-    return profile + diagnosticApprovedProfile(profile.fingerprint)
+    def tools = profile + diagnosticApprovedProfile(profile.fingerprint)
+    return profile.firmwareWrites ? tools + [writes: (tools.writes ?: [:]) + profile.firmwareWrites] : tools
 }
 
 def "Diag Parameter: Read All"() {

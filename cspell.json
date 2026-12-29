@@ -87,6 +87,7 @@
     "pyproject",
     "pytest",
     "pythonpath",
+    "qnsw",
     "qubino",
     "queryscheduler",
     "refuri",

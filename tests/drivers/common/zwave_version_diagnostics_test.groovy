@@ -71,6 +71,33 @@ try {
     assert info.size() == validReports + 1
     assert requests.size() == 2
     assert groovy.json.JsonOutput.toJson(driver.binding.getVariable('state').findAll { key, value -> !key.startsWith('diagnostic') }) == originalState
+
+    // Version V3 interview reports from Z-Wave JS are recognised, never counted as unsupported.
+    int unsupportedBefore = driver.binding.state.diagnosticCounters.unsupported ?: 0
+    int infoBefore = info.size()
+    driver.parse('{"cc":134,"cmd":20,"ep":0,"values":[]}')
+    driver.parse('{"cc":134,"cmd":22,"ep":0}')
+    assert info.size() == infoBefore
+    def software = { List values -> driver.parse(groovy.json.JsonOutput.toJson([cc: 0x86, cmd: 0x18, ep: 0, values: values])) }
+    def softwareValue = { key, value -> [commandClass: 0x86, endpoint: 0, property: key, propertyName: key, newValue: value] }
+    software([softwareValue('sdkVersion', '7.23.1'), softwareValue('applicationVersion', '14.2.0'),
+              softwareValue('applicationBuildNumber', 300)])
+    assert info.last() == 'Z-Wave Software Info: endpoint: 0, SDK: 7.23.1, application: 14.2.0, application build: 300'
+    software([[request: [methodName: 'getZWaveSoftware', nodeId: 92, args: []],
+               response: [zWaveProtocolVersion: '7.23.1', hostInterfaceVersion: 'unused']]])
+    assert info.last() == 'Z-Wave Software Info: endpoint: 0, host interface: unused, Z-Wave protocol: 7.23.1'
+    assert driver.binding.state.diagnosticZWaveSoftware == [sdkVersion: '7.23.1', applicationVersion: '14.2.0',
+        applicationBuildNumber: 300, zWaveProtocolVersion: '7.23.1', hostInterfaceVersion: 'unused']
+    assert (driver.binding.state.diagnosticCounters.unsupported ?: 0) == unsupportedBefore
+    infoBefore = info.size()
+    int invalidSoftware = driver.binding.state.diagnosticCounters.invalid
+    [[softwareValue('sdkVersion', 7.23)], [softwareValue('applicationBuildNumber', 70000)],
+     [softwareValue('firmwareVersions', ['1.0'])], []].each { software(it) }
+    driver.parse('{"cc":134,"cmd":24,"ep":1,"values":[{"commandClass":134,"endpoint":1,"property":"sdkVersion","newValue":"7.23.1"}]}')
+    assert driver.binding.state.diagnosticCounters.invalid == invalidSoftware + 5
+    assert info.size() == infoBefore
+    assert (driver.binding.state.diagnosticCounters.unsupported ?: 0) == unsupportedBefore
+    assert groovy.json.JsonOutput.toJson(driver.binding.getVariable('state').findAll { key, value -> !key.startsWith('diagnostic') }) == originalState
 } finally {
     driver.binding.setVariable('log', originalLog)
     if (originalVersion == null) {

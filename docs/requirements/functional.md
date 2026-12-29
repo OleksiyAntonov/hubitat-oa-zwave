@@ -33,6 +33,17 @@ For FR-LIB-004, the MultiSensor 6 shall treat root `wakeUpInterval` value
 updates from Wake Up Interval Report as metadata, not sensor state or motion
 recovery evidence. It shall flag malformed updates without sending commands.
 
+For FR-LIB-004, the MultiSensor 7 shall publish root Power Management
+"Mains status" events 2/3 as attribute `mainsStatus` (`disconnected`,
+`reconnected`) without changing `powerSource`, because the manual does not
+document these notifications. Other Power Management events stay invalid.
+
+For FR-LIB-003, every driver shall accept unsolicited Version reports that
+Z-Wave JS requests during an interview or after a firmware update: Command
+Class and Capabilities Reports are interview metadata and are not published;
+root Z-Wave Software Reports are logged and kept in driver state. Malformed
+reports are flagged invalid, never unsupported, and send no commands.
+
 ## Drivers
 
 | ID | Requirement | Rationale | Prio | Verif. | Status | Source |
