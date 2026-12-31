@@ -57,7 +57,7 @@ jobs:
           test -f build/pages-preview/index.html
           test ! -e build/pages-preview/packageManifest.json
           test ! -e build/pages-preview/repository.json
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         if: steps.site.outputs.releases == '0'
         with:
           path: build/pages-preview
